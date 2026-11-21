@@ -38,7 +38,7 @@ enum AnalyticsEvent {
     case paywallShown(trigger: String)
     case paywallDismissed(trigger: String)
     case purchaseStarted(trigger: String, product: String)
-    case purchaseCompleted(trigger: String, product: String)
+    case purchaseCompleted(trigger: String, product: String, flow: String)
     case purchaseFailed(trigger: String, reason: String)
     case restoreCompleted
     case themeActive(dark: Bool)
@@ -166,11 +166,16 @@ enum AnalyticsEvent {
             ]
         case let .paywallShown(trigger), let .paywallDismissed(trigger):
             return ["trigger": trigger]
-        case let .purchaseStarted(trigger, product),
-             let .purchaseCompleted(trigger, product):
+        case let .purchaseStarted(trigger, product):
             return [
                 "trigger": trigger,
                 "product": product,
+            ]
+        case let .purchaseCompleted(trigger, product, flow):
+            return [
+                "trigger": trigger,
+                "product": product,
+                "flow": flow,
             ]
         case let .purchaseFailed(trigger, reason):
             return [

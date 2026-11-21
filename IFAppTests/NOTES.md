@@ -151,6 +151,13 @@ Codes used below: T1' is the paywall spec's automatic-offer trigger and S1-S6 th
 - `ProReducerTests.testAnOwnerHasNoPendingOffer` — edge 10: an owner is never shown any automatic trigger.
 - `ProReducerTests.testAnAttemptInFlightSuppressesTheOffer` — an Ask to Buy still out with whoever approves it is an attempt in flight; the automatic offer does not interrupt it to sell the same thing again.
 
+## PurchaseFlowAnalyticsTests.swift
+
+- `PurchaseFlowAnalyticsTests` — `purchase_completed` is the count the sales report is reconciled against. A deferred purchase produces two events, the wait and the approval, and only the second may count as the sale.
+- `PurchaseFlowAnalyticsTests.testAnApprovedPendingPurchaseCompletesAsDeferred` — the whole sequence a deferred purchase produces: the wait is still reported as `purchase_failed`, the approval as one `purchase_completed` with `flow=deferred`, and `entitlementChanged(.pro)` in between adds nothing.
+- `PurchaseFlowAnalyticsTests.testAnEntitlementArrivingFromElsewhereIsNotAPurchase` — the other half: a purchase on another device, a returned refund or the store's launch answer moves the entitlement and is not a sale here. Counted, it would double the device that sold it.
+- `PurchaseFlowAnalyticsTests.testFlowVocabularyIsFixed` — the raw values are a GA4 dimension's vocabulary; a rename compiles silently and splits the series.
+
 ## ResumeFastTests.swift
 
 - `ResumeFastTests` — undoing "End fast" from the result screen must restore the goal this fast was pinned to, not the plan as it stands now. Reusing `StartFastThunk` would compile and quietly re-pin it, so the fixture seeds a plan that disagrees with the pinned goal.

@@ -48,6 +48,7 @@ Why the event catalog and its transport are the way they are. Event and paramete
 - `AnalyticsEvent.paywallShown` — the offer screen was shown; `trigger` is a `PaywallTrigger` raw value. At 20-35 shows a month it is read as a distribution over triggers, never as a rate.
 - `AnalyticsEvent.paywallDismissed` — the offer screen was closed without a purchase.
 - `AnalyticsEvent.purchaseStarted` — the Buy button was tapped and Apple's sheet was asked for.
+- `AnalyticsEvent.purchaseCompleted` — Pro was bought on this install; `flow` is a `PurchaseFlow` raw value: `direct` from the sheet, `deferred` from an approval that landed later. Reconciled against units in the sales report, which also holds purchases this event cannot see: devices where Firebase is not configured (`DefaultAnalyticsClient.isFirebaseConfigured`) and approvals that land after the app is gone.
 - `AnalyticsEvent.purchaseFailed` — the attempt ended without Pro; `reason` is a `PurchaseFailure` raw value. "pending" is Ask to Buy, which may still be approved later.
 - `AnalyticsEvent.restoreCompleted` — Restore purchases brought the entitlement back.
 - `AnalyticsEvent.themeActive` — the appearance the app is used in (`dark` = system dark mode). Fires on screen appear and on live theme switches, so count users per `theme` value to see which appearance the audience actually uses.

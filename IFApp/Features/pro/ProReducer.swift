@@ -81,7 +81,7 @@ func proReducer(state: ProState, action: Action) -> ProState {
     case .noticeDismissed:
         newState.notice = nil
 
-    case .purchaseTapped, .restoreTapped, .none:
+    case .purchaseTapped, .restoreTapped, .pendingPurchaseApproved, .none:
         break
     }
 

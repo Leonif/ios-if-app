@@ -60,7 +60,7 @@ struct StubStoreRepository: StoreRepositoryProtocol {
         }
     }
 
-    func entitlementUpdates() -> AsyncStream<Entitlement> {
+    func entitlementUpdates() -> AsyncStream<EntitlementUpdate> {
         var scheduled: [(at: Double, entitlement: Entitlement)] = []
         if let s = Self.value(Argument.grantAfter).flatMap(Double.init) {
             scheduled.append((s, .pro))
@@ -69,6 +69,7 @@ struct StubStoreRepository: StoreRepositoryProtocol {
             scheduled.append((s, .free))
         }
         guard !scheduled.isEmpty else { return AsyncStream { $0.finish() } }
+        let approvesPending = Self.value(Argument.outcome) == "pending"
         scheduled = scheduled.enumerated()
             .sorted { ($0.element.at, $0.offset) < ($1.element.at, $1.offset) }
             .map(\.element)
@@ -80,7 +81,11 @@ struct StubStoreRepository: StoreRepositoryProtocol {
                     try? await Task.sleep(nanoseconds: UInt64(max(0, step.at - elapsed) * 1_000_000_000))
                     guard !Task.isCancelled else { break }
                     elapsed = step.at
-                    continuation.yield(step.entitlement)
+                    if approvesPending, step.entitlement == .pro {
+                        continuation.yield(.pendingPurchaseApproved)
+                    } else {
+                        continuation.yield(.changed(step.entitlement))
+                    }
                 }
                 continuation.finish()
             }

@@ -185,7 +185,11 @@ final class AnalyticsMiddleware: Middleware {
         case .purchaseStarted:
             tracker.log(.purchaseStarted(trigger: trigger, product: ProCatalog.productID))
         case .purchaseCompleted:
-            tracker.log(.purchaseCompleted(trigger: trigger, product: ProCatalog.productID))
+            tracker.log(.purchaseCompleted(trigger: trigger, product: ProCatalog.productID,
+                                           flow: PurchaseFlow.direct.rawValue))
+        case .pendingPurchaseApproved:
+            tracker.log(.purchaseCompleted(trigger: trigger, product: ProCatalog.productID,
+                                           flow: PurchaseFlow.deferred.rawValue))
         case .purchasePending:
             tracker.log(.purchaseFailed(trigger: trigger, reason: PurchaseFailure.pending.rawValue))
         case let .purchaseFailed(reason), let .restoreFailed(reason):

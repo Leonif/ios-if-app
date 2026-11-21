@@ -35,7 +35,7 @@ final class AnalyticsEventTests: XCTestCase {
         .paywallShown(trigger: "manual"),
         .paywallDismissed(trigger: "manual"),
         .purchaseStarted(trigger: "manual", product: "pro"),
-        .purchaseCompleted(trigger: "manual", product: "pro"),
+        .purchaseCompleted(trigger: "manual", product: "pro", flow: "deferred"),
         .purchaseFailed(trigger: "manual", reason: "cancelled"),
         .restoreCompleted,
         .themeActive(dark: true),
