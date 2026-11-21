@@ -7,6 +7,10 @@ Why the presentation-state code is the way it is. Read the section of a file bef
 - `UIState` — presentation flags kept in the store so sheet state is part of the single source of truth, matching the handoff prototype's `editing` / `mealOpen`.
 - `UIState.endEatingConfirmOpen` — a confirmation in front of ending an open eating window early: a footer button that ends it on the tap reads as "close this screen".
 
+## UIAction.swift
+
+- `UIAction.resetConfirmDismissed` / `.endEatingConfirmDismissed` — the person turned the confirmation down. Separate from `…Closed`, which the confirm path and the timer screen's own reconciling also send, so `sheet_result` can count a cancel as a cancel. The reducer closes the sheet the same way for both.
+
 ## SyncPushStatusThunk.swift
 
 - `SyncPushStatusThunk` — records whether notifications are enabled as the `push_status` user property. The goal and eating-window pushes and the Sunnah reminders reach only users who allowed notifications, so any funnel that counts on a push bringing the user back (the goal push returning them to end the fast) is unreadable without knowing who could receive it. Run once per cold launch by `NotificationMiddleware` on `appOpened`: nothing is asked at launch, so it only reports the current state and picks up permission changes made in iOS Settings between sessions.

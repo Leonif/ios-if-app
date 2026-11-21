@@ -42,6 +42,12 @@ enum AnalyticsEvent {
     case purchaseFailed(trigger: String, reason: String)
     case restoreCompleted
     case themeActive(dark: Bool)
+    case eatingWindowEnded(how: String)
+    case sheetShown(sheet: String, entry: String?, source: String?)
+    case sheetResult(sheet: String, result: String)
+    case fastResultShown(goalReached: Bool, restored: Bool)
+    case fastResultAction(button: String, goalReached: Bool)
+    case homeViewed(state: String, launch: String)
 
     var name: String {
         switch self {
@@ -77,6 +83,12 @@ enum AnalyticsEvent {
         case .purchaseFailed: return "purchase_failed"
         case .restoreCompleted: return "restore_completed"
         case .themeActive: return "theme_active"
+        case .eatingWindowEnded: return "eating_window_ended"
+        case .sheetShown: return "sheet_shown"
+        case .sheetResult: return "sheet_result"
+        case .fastResultShown: return "fast_result_shown"
+        case .fastResultAction: return "fast_result_action"
+        case .homeViewed: return "home_viewed"
         }
     }
 
@@ -146,6 +158,33 @@ enum AnalyticsEvent {
             return [
                 "trigger": trigger,
                 "reason": reason,
+            ]
+        case let .eatingWindowEnded(how):
+            return ["how": how]
+        case let .sheetShown(sheet, entry, source):
+            var parameters = ["sheet": sheet]
+            parameters["entry"] = entry
+            parameters["source"] = source
+            return parameters
+        case let .sheetResult(sheet, result):
+            return [
+                "sheet": sheet,
+                "result": result,
+            ]
+        case let .fastResultShown(goalReached, restored):
+            return [
+                "goal_reached": goalReached ? "true" : "false",
+                "restored": restored ? "true" : "false",
+            ]
+        case let .fastResultAction(button, goalReached):
+            return [
+                "button": button,
+                "goal_reached": goalReached ? "true" : "false",
+            ]
+        case let .homeViewed(state, launch):
+            return [
+                "state": state,
+                "launch": launch,
             ]
         case .appOpened, .eatingWindowStarted, .fastChained, .timeAdjusted, .sourcesOpened,
              .historyRecordDeleted, .historyExported, .restoreCompleted, .fastStopUndone:

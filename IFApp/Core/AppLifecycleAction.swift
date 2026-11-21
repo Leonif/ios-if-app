@@ -9,6 +9,8 @@ import Redux
 enum AppLifecycleAction: Action {
     case appOpened
     case appBecameActive
+    case appEnteredForeground
+    case screenStateRead(state: TimerScreenState, launch: AppLaunch)
     case sourcesOpened
     case sourceArticleOpened(articleID: Int)
     case sourceOriginalOpened(articleID: Int, url: URL)

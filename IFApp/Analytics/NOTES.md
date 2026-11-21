@@ -51,3 +51,24 @@ Why the event catalog and its transport are the way they are. Event and paramete
 - `AnalyticsEvent.purchaseFailed` — the attempt ended without Pro; `reason` is a `PurchaseFailure` raw value. "pending" is Ask to Buy, which may still be approved later.
 - `AnalyticsEvent.restoreCompleted` — Restore purchases brought the entitlement back.
 - `AnalyticsEvent.themeActive` — the appearance the app is used in (`dark` = system dark mode). Fires on screen appear and on live theme switches, so count users per `theme` value to see which appearance the audience actually uses.
+- `AnalyticsEvent.eatingWindowEnded` — `how` is `EatingEndReason`: `confirmed`, `skipped`, or `lapsed` (the app closed a window past its horizon, not a choice).
+- `AnalyticsEvent.sheetShown` / `.sheetResult` — one pair of events for the four sheets of the timer screen, told apart by `sheet`. `entry` is only on `end_fast`, `source` only on `last_meal`; the other two carry `sheet` alone. A show without a result is a sheet the app closed itself (a confirmation the clock made moot), so "shown − results" is that remainder, not an error.
+- `AnalyticsEvent.fastResultShown` — one per arrival on the result screen; `restored` = `true` when a cold start brought it back, so "once per fast" is the `restored = false` rows.
+- `AnalyticsEvent.fastResultAction` — which of the result screen's three buttons was pressed: `resume`, `start_eating`, `decline` (Skip). The history row on that screen is `history_opened{source=complete_card}` and is not repeated here.
+- `AnalyticsEvent.homeViewed` — the frame of the home screen on arrival (`state`) and whether the arrival was a launch or a return from the background (`launch`). A snapshot, not a transition: see `ReadScreenStateThunk` in `Features/timer/NOTES.md`.
+
+## AnalyticsSheet.swift
+
+- `AnalyticsSheet` — the `sheet` values of `sheet_shown` / `sheet_result`. Fixed ASCII, never the sheet's title.
+
+## AnalyticsSheetResult.swift
+
+- `AnalyticsSheetResult` — the `result` values. `keep_fast` and `close` are kept apart on the end-fast sheet: one is the named safe action, the other the cross or the scrim, and which of the two people use is the question.
+
+## LastMealSheetSource.swift
+
+- `LastMealSheetSource` — where the last-meal sheet was opened from: `idle` or `window_closed`.
+
+## FastResultButton.swift
+
+- `FastResultButton` — the `button` values of `fast_result_action`. Skip is `decline`: it declines the eating window, and the event names the choice, not the label.

@@ -31,7 +31,7 @@ final class EndEatingConfirmTests: XCTestCase {
 
     func testConfirmingEndsTheWindowAndClosesTheSheet() {
         var state = rootReducer(state: eating, action: UIAction.endEatingConfirmOpened)
-        state = rootReducer(state: state, action: TimerAction.eatingEnded)
+        state = rootReducer(state: state, action: TimerAction.eatingEnded(reason: .confirmed))
         state = rootReducer(state: state, action: UIAction.endEatingConfirmClosed)
         XCTAssertFalse(state.timerState.isEating)
         XCTAssertFalse(state.uiState.endEatingConfirmOpen)

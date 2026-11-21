@@ -13,11 +13,11 @@ final class TimerMiddlewareTests: XCTestCase {
         var thunks: [Thunk] = []
     }
 
-    private func handled(_ action: Action) -> Box {
+    private func handled(_ action: Action, state: AppState = AppState()) -> Box {
         let box = Box()
         let dispatch = DispatchFunction(dispatchAction: { box.actions.append($0) },
                                         dispatchThunk: { box.thunks.append($0) })
-        TimerMiddleware().handle(action: action, state: AppState(), dispatch: dispatch)
+        TimerMiddleware().handle(action: action, state: state, dispatch: dispatch)
         return box
     }
 
@@ -56,12 +56,40 @@ final class TimerMiddlewareTests: XCTestCase {
     func testOtherTimerActionsRunNothing() {
         let actions: [Action] = [TimerAction.started(startTimestamp: 1, goalHours: 16),
                                  TimerAction.reset(elapsed: 60),
-                                 TimerAction.eatingEnded,
-                                 AppLifecycleAction.appOpened]
+                                 TimerAction.eatingEnded(reason: .lapsed),
+                                 TimerAction.resultShown(restored: false),
+                                 AppLifecycleAction.appBecameActive]
         for action in actions {
             let box = handled(action)
             XCTAssertTrue(box.thunks.isEmpty, "\(action)")
             XCTAssertTrue(box.actions.isEmpty, "\(action)")
         }
+    }
+
+    func testColdStartReadsTheScreenState() throws {
+        let box = handled(AppLifecycleAction.appOpened)
+        let thunk = try XCTUnwrap(box.thunks.first as? ReadScreenStateThunk)
+        XCTAssertEqual(box.thunks.count, 1)
+        XCTAssertEqual(thunk.launch, .cold)
+        XCTAssertTrue(box.actions.isEmpty)
+    }
+
+    func testReturnFromBackgroundReadsTheScreenState() throws {
+        let box = handled(AppLifecycleAction.appEnteredForeground)
+        let thunk = try XCTUnwrap(box.thunks.first as? ReadScreenStateThunk)
+        XCTAssertEqual(box.thunks.count, 1)
+        XCTAssertEqual(thunk.launch, .warm)
+        XCTAssertTrue(box.actions.isEmpty)
+    }
+
+    func testColdStartOnTheResultScreenReportsItRestored() {
+        var state = AppState()
+        state.timerState.stagedElapsed = 16 * 3600
+        let box = handled(AppLifecycleAction.appOpened, state: state)
+        guard case let .resultShown(restored)? = box.actions.first as? TimerAction else {
+            return XCTFail("\(box.actions)")
+        }
+        XCTAssertTrue(restored)
+        XCTAssertEqual(box.actions.count, 1)
     }
 }

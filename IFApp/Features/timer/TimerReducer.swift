@@ -77,7 +77,7 @@ func timerReducer(state: TimerState, action: Action) -> TimerState {
         newState.goalHours = 0
 
     case .startFastTapped, .resumeTapped, .resetTapped, .startEatingTapped,
-         .continueFastingTapped, .goalMomentStarted, .none:
+         .continueFastingTapped, .goalMomentStarted, .resultShown, .none:
         break
     }
 

@@ -39,6 +39,12 @@ final class AnalyticsEventTests: XCTestCase {
         .purchaseFailed(trigger: "manual", reason: "cancelled"),
         .restoreCompleted,
         .themeActive(dark: true),
+        .eatingWindowEnded(how: "lapsed"),
+        .sheetShown(sheet: "end_fast", entry: "near_goal", source: nil),
+        .sheetResult(sheet: "end_fast", result: "keep_fast"),
+        .fastResultShown(goalReached: true, restored: false),
+        .fastResultAction(button: "decline", goalReached: false),
+        .homeViewed(state: "eating_over", launch: "warm"),
     ]
 
     private static let numericOnPurpose: Set<String> = ["duration_seconds"]
@@ -94,7 +100,7 @@ final class AnalyticsEventTests: XCTestCase {
         let names = Self.catalog.map(\.name)
         XCTAssertEqual(Set(names).count, names.count, "duplicate sample in the catalog")
         XCTAssertEqual(
-            names.count, 31,
+            names.count, 37,
             "AnalyticsEvent gained or lost a case — add its sample to `catalog` and "
             + "update this count"
         )

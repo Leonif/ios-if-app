@@ -50,12 +50,17 @@ struct TimerState: Equatable, Sendable {
         max(0, now - eatingEndTimestamp(plan: plan))
     }
 
+    var showsResult: Bool {
+        !isRunning && !isEating && stagedElapsed > 0
+    }
+
     func screenState(at now: Double, plan: Plan) -> TimerScreenState {
         if isEating {
             if eatingRemaining(at: now, plan: plan) > 0 { return .eating }
             return Self.closedWindowHasLapsed(closedAt: eatingEndTimestamp(plan: plan), now: now) ? .idle : .eatingOver
         }
-        if !isRunning { return stagedElapsed > 0 ? .complete : .idle }
+        if showsResult { return .complete }
+        if !isRunning { return .idle }
         let progress = PhaseProgress.compute(elapsed: elapsed(at: now), goalHours: plan.fastHours)
         return progress.isComplete ? .goalReached : .active
     }
@@ -71,7 +76,7 @@ struct TimerState: Equatable, Sendable {
     }
 
     func droppingLapsedEnding(at now: Double, plan: Plan) -> TimerState {
-        guard !isRunning, !isEating, stagedElapsed > 0 else { return self }
+        guard showsResult else { return self }
         if fastEndTimestamp > 0 {
             let windowEnd = Self.windowEndTimestamp(openedAt: fastEndTimestamp, plan: plan)
             guard Self.closedWindowHasLapsed(closedAt: windowEnd, now: now) else { return self }

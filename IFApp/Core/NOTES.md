@@ -13,6 +13,8 @@ Why the app's composition root, root state and clock are the way they are. Read 
 
 - `AppLifecycleAction` — app-level signals that mutate no substate but drive side effects (analytics, review, notifications). Reducers ignore them; middleware reacts.
 - `AppLifecycleAction.appBecameActive` — the scene became active (cold start or return from background). Its one consumer is `SunnahMiddleware`, which re-syncs the reminders on it; not a funnel event.
+- `AppLifecycleAction.appEnteredForeground` — the scene came back from the background. Sent by the timer screen only after a real `.background`, so neither a cold start, nor a pop from History, nor a bounce through `.inactive` produces it. `TimerMiddleware` reads the screen state on it.
+- `AppLifecycleAction.screenStateRead(state:launch:)` — the frame the home screen is in as the person arrives, read by `ReadScreenStateThunk` against the clock; `AnalyticsMiddleware` logs it as `home_viewed`.
 - `AppLifecycleAction.sourceArticleOpened` — `articleID` is the paper's index in `SourceArticle.all`, the same identifier the rows are addressed by.
 - `AppLifecycleAction.sourceOriginalOpened` — dispatched from the reader's "read the original" button and nowhere else, and it is the whole tap: the analytics event hangs off it and `SourcesMiddleware` opens its `url`. `OpenExternalLinkThunk` also opens the system Settings, so the event cannot hang off the thunk without counting that as a paper.
 - `AppLifecycleAction.sourceArticleClosed` — carries whether the foot of the article had been on screen.
@@ -24,6 +26,10 @@ Why the app's composition root, root state and clock are the way they are. Read 
 - `AppLifecycleAction.pushStatusRead(label:)` — the notification permission as just read, carried to `AnalyticsMiddleware`, which writes it as the `push_status` user property. A thunk reads the status but does not log it: analytics is written only from middleware.
 - `AppLifecycleAction.fastChained` — a fast was started from the window-closed screen: the chain held.
 - `AppLifecycleAction.themeActive` — `dark` is system dark mode; the app follows the system scheme and has no in-app theme toggle.
+
+## AppLaunch.swift
+
+- `AppLaunch` — which arrival a `home_viewed` describes: `cold` (launch) or `warm` (back from the background). Raw values are the `launch` contract with GA4.
 
 ## ReviewPromptTrigger.swift
 

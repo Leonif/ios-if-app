@@ -25,6 +25,7 @@ struct TimerFlowView: View {
     @State private var goalSweepAngle: Double = 0
     @State private var goalSweepOpacity: Double = 0
     @State private var goalMomentPlayed = false
+    @State private var returnsFromBackground = false
     @State private var footerHeight: CGFloat = 0
 
     init(store: Store<AppState>) {
@@ -87,7 +88,12 @@ struct TimerFlowView: View {
             store.dispatch(AppLifecycleAction.themeActive(dark: new == .dark))
         }
         .onChange(of: scenePhase) { _, phase in
+            if phase == .background { returnsFromBackground = true }
             guard phase == .active else { return }
+            if returnsFromBackground {
+                returnsFromBackground = false
+                store.dispatch(AppLifecycleAction.appEnteredForeground)
+            }
             store.dispatch(AppLifecycleAction.appBecameActive)
             syncGoalMoment(to: props.currentScreenState())
             reconcileEating(props.currentScreenState())
@@ -311,7 +317,7 @@ struct TimerFlowView: View {
             EatingOverFooterCard(
                 theme: theme,
                 onSkip: {
-                    store.dispatch(TimerAction.eatingEnded)
+                    store.dispatch(TimerAction.eatingEnded(reason: .skipped))
                     store.dispatch(MealAction.cleared)
                 },
                 onContinue: { store.dispatch(TimerAction.continueFastingTapped) }
@@ -456,13 +462,13 @@ struct TimerFlowView: View {
                 onChip: { store.dispatch(EndFastAction.chipTapped($0)) },
                 onStep: { store.dispatch(EndFastAction.stepTapped(minutes: $0)) },
                 onConfirm: { store.dispatch(EndFastAction.confirmTapped) },
-                onKeepFast: { store.dispatch(EndFastAction.closed) },
+                onKeepFast: { store.dispatch(EndFastAction.keepFastTapped) },
                 onPickAnotherTime: { store.dispatch(EndFastAction.refusalWithdrawn) },
                 onOpenConflict: { record in
                     store.dispatch(EndFastAction.closed)
                     openHistory(from: .endFastOverlap, focusing: record.id)
                 },
-                onClose: { store.dispatch(EndFastAction.closed) }
+                onClose: { store.dispatch(EndFastAction.closeTapped) }
             )
             .zIndex(1)
         }
@@ -480,17 +486,17 @@ struct TimerFlowView: View {
                 store.dispatch(TimerAction.resetTapped)
                 store.dispatch(UIAction.resetConfirmClosed)
             },
-            onDismiss: { store.dispatch(UIAction.resetConfirmClosed) }
+            onDismiss: { store.dispatch(UIAction.resetConfirmDismissed) }
         )
         .zIndex(3)
         EndEatingConfirmSheet(
             isOpen: props.endEatingConfirmOpen,
             theme: theme,
             onConfirm: {
-                store.dispatch(TimerAction.eatingEnded)
+                store.dispatch(TimerAction.eatingEnded(reason: .confirmed))
                 store.dispatch(UIAction.endEatingConfirmClosed)
             },
-            onDismiss: { store.dispatch(UIAction.endEatingConfirmClosed) }
+            onDismiss: { store.dispatch(UIAction.endEatingConfirmDismissed) }
         )
         .zIndex(3)
         ProNoticeSheet(
@@ -528,7 +534,7 @@ struct TimerFlowView: View {
             store.dispatch(UIAction.endEatingConfirmClosed)
         }
         if props.isEating && state != .eating && state != .eatingOver {
-            store.dispatch(TimerAction.eatingEnded)
+            store.dispatch(TimerAction.eatingEnded(reason: .lapsed))
             store.dispatch(MealAction.cleared)
         }
         if state == .eatingOver && props.isMealFresh {

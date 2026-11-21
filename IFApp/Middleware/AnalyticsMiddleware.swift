@@ -34,6 +34,7 @@ final class AnalyticsMiddleware: Middleware {
             handle(lifecycle)
         case let timer as TimerAction:
             handle(timer, goalHours: app?.activeGoalHours ?? Plan.default.fastHours)
+            if let app { handleResult(timer, app: app) }
         case is PlanAction:
             if let app { handlePlanSelected(app.planState.plan) }
         case let ui as UIAction:
@@ -41,6 +42,9 @@ final class AnalyticsMiddleware: Middleware {
                 let plan = app.planState.plan
                 tracker.log(.planConfirmed(plan: plan.analyticsLabel, goalHours: plan.hours))
             }
+            handle(ui, isEating: app?.timerState.isEating ?? false)
+        case let meal as MealAction:
+            handle(meal)
         case let history as HistoryAction:
             handle(history)
         case let pro as ProAction:
@@ -74,8 +78,75 @@ final class AnalyticsMiddleware: Middleware {
     }
 
     private func handle(_ action: EndFastAction) {
-        if case let .refused(_, unavoidable) = action {
+        switch action {
+        case let .opened(entry, _, _, _, _):
+            tracker.log(.sheetShown(sheet: AnalyticsSheet.endFast.rawValue,
+                                    entry: entry.analyticsValue, source: nil))
+        case let .refused(_, unavoidable):
             tracker.log(.endFastRefused(unavoidable: unavoidable))
+        case .keepFastTapped:
+            logSheetResult(.endFast, .keepFast)
+        case .closeTapped:
+            logSheetResult(.endFast, .close)
+        case .chipPicked, .timeStepped, .refusalWithdrawn, .closed,
+             .openTapped, .chipTapped, .stepTapped, .confirmTapped:
+            break
+        }
+    }
+
+    private func handle(_ action: UIAction, isEating: Bool) {
+        switch action {
+        case .mealPickerOpened:
+            let source: LastMealSheetSource = isEating ? .windowClosed : .idle
+            tracker.log(.sheetShown(sheet: AnalyticsSheet.lastMeal.rawValue,
+                                    entry: nil, source: source.rawValue))
+        case .resetConfirmOpened:
+            tracker.log(.sheetShown(sheet: AnalyticsSheet.resetConfirm.rawValue, entry: nil, source: nil))
+        case .resetConfirmDismissed:
+            logSheetResult(.resetConfirm, .cancel)
+        case .endEatingConfirmOpened:
+            tracker.log(.sheetShown(sheet: AnalyticsSheet.endEatingConfirm.rawValue, entry: nil, source: nil))
+        case .endEatingConfirmDismissed:
+            logSheetResult(.endEatingConfirm, .cancel)
+        case .planEditorOpened, .planEditorClosed, .mealPickerClosed, .streakMilestoneOpened,
+             .streakMilestoneClosed, .resetConfirmClosed, .endEatingConfirmClosed:
+            break
+        }
+    }
+
+    private func handle(_ action: MealAction) {
+        switch action {
+        case .pickerConfirmed:
+            logSheetResult(.lastMeal, .confirm)
+        case .pickerDismissed:
+            logSheetResult(.lastMeal, .close)
+        case .initialized, .scrubbed, .chipPicked, .exactTimePicked, .cleared, .pickerOpened,
+             .chipTapped, .scrubFeedbackRequested, .exactTimeChosen, .confirmTapped, .windowClosedShown:
+            break
+        }
+    }
+
+    private func logSheetResult(_ sheet: AnalyticsSheet, _ result: AnalyticsSheetResult) {
+        tracker.log(.sheetResult(sheet: sheet.rawValue, result: result.rawValue))
+    }
+
+    private func handleResult(_ action: TimerAction, app: AppState) {
+        let timer = app.timerState
+        let goalReached = PhaseProgress.compute(elapsed: timer.stagedElapsed,
+                                                goalHours: app.activeGoalHours).isComplete
+        switch action {
+        case let .resultShown(restored):
+            tracker.log(.fastResultShown(goalReached: goalReached, restored: restored))
+        case .resumeTapped where timer.showsResult:
+            tracker.log(.fastResultAction(button: FastResultButton.resume.rawValue, goalReached: goalReached))
+        case .startEatingTapped where timer.showsResult:
+            tracker.log(.fastResultAction(button: FastResultButton.startEating.rawValue, goalReached: goalReached))
+        case .resetTapped where timer.showsResult:
+            tracker.log(.fastResultAction(button: FastResultButton.decline.rawValue, goalReached: goalReached))
+        case .resetTapped where timer.isRunning:
+            logSheetResult(.resetConfirm, .confirm)
+        default:
+            break
         }
     }
 
@@ -134,10 +205,14 @@ final class AnalyticsMiddleware: Middleware {
         case let .sourceArticleClosed(articleID, reachedEnd):
             tracker.log(.sourceArticleClosed(articleID: articleID, reachedEnd: reachedEnd))
         case let .sunnahOpened(source): tracker.log(.sunnahOpened(source: source.rawValue))
-        case let .historyOpened(source): tracker.log(.historyOpened(source: source.rawValue))
+        case let .historyOpened(source):
+            tracker.log(.historyOpened(source: source.rawValue))
+            if source == .endFastOverlap { logSheetResult(.endFast, .conflictHistory) }
         case let .reviewPrompted(trigger): tracker.log(.reviewPrompted(trigger: trigger.rawValue))
         case let .streakMilestone(days): tracker.log(.streakMilestone(days: days))
-        case .appBecameActive: break
+        case .appBecameActive, .appEnteredForeground: break
+        case let .screenStateRead(state, launch):
+            tracker.log(.homeViewed(state: state.analyticsValue, launch: launch.rawValue))
         case .goalScreenSettled: break
         case .eatingWindowSettled: break
         case .pushAuthorizationResolved: break
@@ -165,14 +240,18 @@ final class AnalyticsMiddleware: Middleware {
                 stage: phase.analyticsValue,
                 backdatedMinutes: backdatedMinutes
             ))
+            logSheetResult(.endFast, .confirm)
         case .stopUndone:
             tracker.log(.fastStopUndone)
         case let .reset(elapsed):
             tracker.log(.fastReset(elapsedMinutes: Int(elapsed / 60)))
         case .eatingStarted:
             tracker.log(.eatingWindowStarted)
-        case .eatingEnded, .startFastTapped, .resumeTapped, .resetTapped, .startEatingTapped,
-             .continueFastingTapped, .goalMomentStarted:
+        case let .eatingEnded(reason):
+            tracker.log(.eatingWindowEnded(how: reason.rawValue))
+            if reason == .confirmed { logSheetResult(.endEatingConfirm, .confirm) }
+        case .startFastTapped, .resumeTapped, .resetTapped, .startEatingTapped,
+             .continueFastingTapped, .goalMomentStarted, .resultShown:
             break
         case .timeAdjusted:
             tracker.log(.timeAdjusted)

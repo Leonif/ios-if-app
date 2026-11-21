@@ -16,9 +16,9 @@ func uiReducer(state: UIState, action: Action) -> UIState {
     case .streakMilestoneOpened: newState.streakMilestoneOpen = true
     case .streakMilestoneClosed: newState.streakMilestoneOpen = false
     case .resetConfirmOpened: newState.resetConfirmOpen = true
-    case .resetConfirmClosed: newState.resetConfirmOpen = false
+    case .resetConfirmClosed, .resetConfirmDismissed: newState.resetConfirmOpen = false
     case .endEatingConfirmOpened: newState.endEatingConfirmOpen = true
-    case .endEatingConfirmClosed: newState.endEatingConfirmOpen = false
+    case .endEatingConfirmClosed, .endEatingConfirmDismissed: newState.endEatingConfirmOpen = false
     case .none: break
     }
 
