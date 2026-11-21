@@ -293,8 +293,6 @@ final class AnalyticsMiddleware: Middleware {
         case .startFastTapped, .resumeTapped, .resetTapped, .startEatingTapped,
              .continueFastingTapped, .goalMomentStarted, .resultShown:
             break
-        case .timeAdjusted:
-            tracker.log(.timeAdjusted)
         case .goalCelebrated:
             tracker.log(.goalReached(goalHours: goalHours))
         }

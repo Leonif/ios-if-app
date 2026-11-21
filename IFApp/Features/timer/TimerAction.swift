@@ -11,7 +11,6 @@ enum TimerAction: Action {
     case stopped(elapsed: TimeInterval, qualifiesAsCompleted: Bool, backdatedMinutes: Int)
     case stopUndone(startTimestamp: Double)
     case reset(elapsed: TimeInterval)
-    case timeAdjusted(newElapsed: TimeInterval, runningStartTimestamp: Double?)
     case goalCelebrated(dayKey: String, ownsFreeze: Bool)
     case eatingStarted(startTimestamp: Double)
     case eatingEnded(reason: EatingEndReason)

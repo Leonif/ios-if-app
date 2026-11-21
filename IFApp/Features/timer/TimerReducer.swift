@@ -33,12 +33,6 @@ func timerReducer(state: TimerState, action: Action) -> TimerState {
     case .reset:
         newState = state.withoutCycle()
 
-    case let .timeAdjusted(newElapsed, runningStartTimestamp):
-        newState.stagedElapsed = newElapsed
-        if let runningStartTimestamp {
-            newState.fastStartTimestamp = runningStartTimestamp
-        }
-
     case let .goalCelebrated(dayKey, ownsFreeze):
         if !newState.hasCelebrated {
             newState.hasCelebrated = true

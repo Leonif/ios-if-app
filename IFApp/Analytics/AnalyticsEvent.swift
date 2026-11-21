@@ -18,7 +18,6 @@ enum AnalyticsEvent {
     case fastReset(elapsedMinutes: Int)
     case eatingWindowStarted
     case fastChained
-    case timeAdjusted
     case endFastRefused(unavoidable: Bool)
     case lastMealLogged(backdated: Bool, minutesAgo: Int, inputMethod: String)
     case sourcesOpened
@@ -68,7 +67,6 @@ enum AnalyticsEvent {
         case .fastReset: return "fast_reset"
         case .eatingWindowStarted: return "eating_window_started"
         case .fastChained: return "fast_chained"
-        case .timeAdjusted: return "time_adjusted"
         case .endFastRefused: return "end_fast_refused"
         case .lastMealLogged: return "last_meal_logged"
         case .sourcesOpened: return "sources_opened"
@@ -231,7 +229,7 @@ enum AnalyticsEvent {
             ]
         case let .proNoticeShown(kind), let .proNoticeDismissed(kind):
             return ["kind": kind]
-        case .appOpened, .eatingWindowStarted, .fastChained, .timeAdjusted, .sourcesOpened,
+        case .appOpened, .eatingWindowStarted, .fastChained, .sourcesOpened,
              .historyRecordDeleted, .historyExported, .restoreCompleted, .fastStopUndone:
             return [:]
         }

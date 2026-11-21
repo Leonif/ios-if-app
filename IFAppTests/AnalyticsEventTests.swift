@@ -16,7 +16,6 @@ final class AnalyticsEventTests: XCTestCase {
         .fastReset(elapsedMinutes: 45),
         .eatingWindowStarted,
         .fastChained,
-        .timeAdjusted,
         .lastMealLogged(backdated: true, minutesAgo: 7, inputMethod: "ribbon"),
         .sourcesOpened,
         .sourceArticleOpened(articleID: 2),
@@ -109,7 +108,7 @@ final class AnalyticsEventTests: XCTestCase {
         let names = Self.catalog.map(\.name)
         XCTAssertEqual(Set(names).count, names.count, "duplicate sample in the catalog")
         XCTAssertEqual(
-            names.count, 46,
+            names.count, 45,
             "AnalyticsEvent gained or lost a case — add its sample to `catalog` and "
             + "update this count"
         )

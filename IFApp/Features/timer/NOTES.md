@@ -66,7 +66,6 @@ Why the timer feature's code is the way it is. Read the section of a file before
 - `TimerAction.stopped` — `qualifiesAsCompleted` is analytics-only; completed fasts are counted on `goalCelebrated`. `backdatedMinutes` (how far behind the tap the confirmed end was placed) rides in the action because it is the difference of two moments and the tap's clock is gone by the time any middleware sees the state.
 - `TimerAction.stopUndone` — undo from the result screen; `startTimestamp` comes already shifted back by the staged elapsed. Not `.started`: that pins a fresh `goalHours` and clears `hasCelebrated`, rewriting the goal the fast ran to and replaying the goal moment (session and streak day counted twice).
 - `TimerAction.reset(elapsed:)` — analytics-only (running time at the reset, or the staged value). Travels in the action because middleware sees post-reduce state, where the timer is already cleared.
-- `TimerAction.timeAdjusted` — `runningStartTimestamp` is non-nil only while running.
 - `TimerAction.goalCelebrated` — `dayKey` (the day the goal counts toward) is injected so the reducer stays pure and a fast crossing midnight credits the day the goal was reached. `ownsFreeze` rides along for the same reason: the protected day is Pro's, the entitlement lives in `ProState`, and the timer reducer sees only its substate. Read once when the goal lands, so a later purchase or refund cannot re-decide a banked streak.
 - `TimerAction.eatingStarted` — `startTimestamp` = when the window opened.
 - `TimerAction.eatingEnded(reason:)` — the reason is for analytics only (`eating_window_ended.how`); the reducer ends the window the same way for all three.
@@ -306,10 +305,6 @@ Why the timer feature's code is the way it is. Read the section of a file before
 
 - `StreakMilestoneSheet` — "N days in a row" at 3/7/14/30, once per threshold after the goal moment settles; calm editorial, one close button.
 - `StreakMilestoneSheet.body` — same overlay mechanics as `ResetConfirmSheet` (always-present stack, independent scrim/sheet transitions, real bottom inset with a home-button minimum, full opacity in travel, hit testing only while open).
-
-## AdjustTimeThunk.swift
-
-- `AdjustTimeThunk` — while running, re-bases `fastStartTimestamp` so the count keeps ticking from the adjusted value.
 
 ## CelebrateGoalThunk.swift
 
