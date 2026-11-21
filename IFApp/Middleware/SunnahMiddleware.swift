@@ -49,7 +49,7 @@ final class SunnahMiddleware: Middleware {
             await previous?.value
             guard !Task.isCancelled else { return }
             if requestPermission, await SyncPushStatusThunk.requestIfUndetermined(
-                notifications: notifications, dispatch: { dispatch($0) }) {
+                source: .sunnah, notifications: notifications, dispatch: { dispatch($0) }) {
                 return
             }
             let status = await notifications.authorizationStatus()

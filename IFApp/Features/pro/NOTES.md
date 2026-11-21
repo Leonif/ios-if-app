@@ -64,6 +64,7 @@ Codes used below: T1' / T2 / T3 / T4 are the offer's trigger rules and S1-S6 the
 - `ProNotice` — the two things the app has to say after the entitlement goes away. They share one sheet and differ only in when it appears: the first at the next neutral moment, the second at the next fast that runs to a different goal. Never shown together: told at once, "Pro is gone" swallows "and your goal is now sixteen hours", and the second is the one that changes what the timer does.
 - `ProNotice.entitlementRevoked` — edge 6. The reason is never named: a refund and leaving a Family Sharing group are the same fact to the user, and one key covers both.
 - `ProNotice.goalChanged` — edge 17, the other half of edge 9: the fast in flight was allowed to finish on its custom goal, so the next one starting shorter has to be said out loud.
+- `ProNotice.analyticsValue` — the `kind` of `pro_notice_shown` / `pro_notice_dismissed`: `entitlement_revoked`, `goal_changed`. The fallback hours are left out: the question is which notice people meet, not which goal they fell back to.
 
 ## OfferState.swift
 

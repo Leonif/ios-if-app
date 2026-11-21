@@ -48,6 +48,15 @@ enum AnalyticsEvent {
     case fastResultShown(goalReached: Bool, restored: Bool)
     case fastResultAction(button: String, goalReached: Bool)
     case homeViewed(state: String, launch: String)
+    case sunnahModeChanged(mode: String, previousMode: String)
+    case sunnahDisabled(previousMode: String)
+    case privacyPolicyOpened(source: String)
+    case restoreStarted(source: String, trigger: String)
+    case restoreNothingFound(source: String)
+    case pushPromptShown(source: String)
+    case pushPromptAnswered(source: String, result: String)
+    case proNoticeShown(kind: String)
+    case proNoticeDismissed(kind: String)
 
     var name: String {
         switch self {
@@ -89,6 +98,15 @@ enum AnalyticsEvent {
         case .fastResultShown: return "fast_result_shown"
         case .fastResultAction: return "fast_result_action"
         case .homeViewed: return "home_viewed"
+        case .sunnahModeChanged: return "sunnah_mode_changed"
+        case .sunnahDisabled: return "sunnah_disabled"
+        case .privacyPolicyOpened: return "privacy_policy_opened"
+        case .restoreStarted: return "restore_started"
+        case .restoreNothingFound: return "restore_nothing_found"
+        case .pushPromptShown: return "push_prompt_shown"
+        case .pushPromptAnswered: return "push_prompt_answered"
+        case .proNoticeShown: return "pro_notice_shown"
+        case .proNoticeDismissed: return "pro_notice_dismissed"
         }
     }
 
@@ -186,6 +204,28 @@ enum AnalyticsEvent {
                 "state": state,
                 "launch": launch,
             ]
+        case let .sunnahModeChanged(mode, previousMode):
+            return [
+                "mode": mode,
+                "previous_mode": previousMode,
+            ]
+        case let .sunnahDisabled(previousMode):
+            return ["previous_mode": previousMode]
+        case let .privacyPolicyOpened(source), let .restoreNothingFound(source),
+             let .pushPromptShown(source):
+            return ["source": source]
+        case let .restoreStarted(source, trigger):
+            return [
+                "source": source,
+                "trigger": trigger,
+            ]
+        case let .pushPromptAnswered(source, result):
+            return [
+                "source": source,
+                "result": result,
+            ]
+        case let .proNoticeShown(kind), let .proNoticeDismissed(kind):
+            return ["kind": kind]
         case .appOpened, .eatingWindowStarted, .fastChained, .timeAdjusted, .sourcesOpened,
              .historyRecordDeleted, .historyExported, .restoreCompleted, .fastStopUndone:
             return [:]

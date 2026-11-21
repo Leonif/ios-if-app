@@ -201,6 +201,15 @@ Codes used below: T1' is the paywall spec's automatic-offer trigger and S1-S6 th
 - `TimerScreenAnalyticsTests.testTheResetConfirmationReportsConfirmOnlyOverARunningFast` — the same `resetTapped` is the reset confirmation's confirm over a running fast and the result screen's Skip over a stopped one; the state at the tap is the only thing telling them apart.
 - `TimerScreenAnalyticsTests.testEndingAFastShowsTheResultLast` / `testReadingTheScreenStateTakesItFromTheClock` — run the real thunks against the real clock with timestamps relative to it, so the fixture is far from any boundary.
 
+## SettingsAnalyticsTests.swift
+
+- `SettingsAnalyticsTests` — the events of the settings and system surfaces: the Sunnah schedule changing or going off, the privacy link, the restore attempt, the notification ask and the two Pro notices. Each test feeds `AnalyticsMiddleware` the post-reduce state a real store would hand it, because the middleware reads its edges off its own previous-state snapshots.
+- `SettingsAnalyticsTests.testMovingTheReminderHourIsSilent` — the hour wheel writes on every detent; a mode event on it would count one adjustment as a dozen changes.
+- `SettingsAnalyticsTests.testAFailedRestoreStaysAPurchaseFailure` — `restoreFailed` keeps its old home in `purchase_failed`; a second event for it would count every failed restore twice.
+- `SettingsAnalyticsTests.testTheAskReportsTheShowBeforeAskingAndTheAnswerAfter` — the show is dispatched before the system dialog, the answer after it, and both carry the same `source`.
+- `SettingsAnalyticsTests.testNoDialogMeansNoShow` — a permission already decided is not asked again, so it reports no show.
+- `SettingsAnalyticsTests.testANoticeOverAnotherIsNotASecondShow` — a notice that replaces one already up swaps the text of the same sheet; it is not a second appearance.
+
 ## SourceAnalyticsTests.swift
 
 - `SourceAnalyticsTests` — the reading funnel: which paper was read, whether anyone went on to the paper itself, and whether the reader was closed at the end or at the top. The identifier is the catalog index and travels as text — the papers are read as a distribution, sorted by the dimension, and a number logged as a number leaves the dimension `(not set)`.

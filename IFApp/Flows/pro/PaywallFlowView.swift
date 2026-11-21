@@ -14,7 +14,6 @@ struct PaywallFlowView: View {
     @State private var appeared = false
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.openURL) private var openURL
 
     init(store: Store<AppState>, phaseColor: Color) {
         self.store = store
@@ -41,7 +40,7 @@ struct PaywallFlowView: View {
                     showsNothingToRestore: props.showsNothingToRestore,
                     onBuy: { store.dispatch(ProAction.purchaseTapped) },
                     onRestore: { store.dispatch(ProAction.restoreTapped) },
-                    onPrivacy: { openURL(SiteLinks.privacyPolicy) },
+                    onPrivacy: { store.dispatch(AppLifecycleAction.privacyPolicyTapped(source: .paywall)) },
                     onClose: { store.dispatch(ProAction.offerClosed) }
                 )
                 .contentWidth()

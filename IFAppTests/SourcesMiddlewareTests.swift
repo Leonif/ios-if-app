@@ -26,6 +26,15 @@ final class SourcesMiddlewareTests: XCTestCase {
         XCTAssertEqual(Mirror(reflecting: link).descendant("url") as? URL, url)
     }
 
+    func testEachPrivacyLinkOpensThePolicy() throws {
+        for source in [ProSurface.about, .paywall] {
+            let thunks = thunks(after: AppLifecycleAction.privacyPolicyTapped(source: source))
+            XCTAssertEqual(thunks.count, 1)
+            let link = try XCTUnwrap(thunks.first as? OpenExternalLinkThunk)
+            XCTAssertEqual(Mirror(reflecting: link).descendant("url") as? URL, SiteLinks.privacyPolicy)
+        }
+    }
+
     func testTheReadersOtherActionsOpenNothing() {
         let actions: [AppLifecycleAction] = [.sourcesOpened, .sourceArticleOpened(articleID: 2),
                                              .sourceArticleClosed(articleID: 2, reachedEnd: true)]

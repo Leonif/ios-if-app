@@ -21,6 +21,7 @@ Every helper of a screen is a nested, internal type of that screen in its own `<
 - `AboutFlowView` — the About IF24 sheet wired to the store. Beyond presentation its only job is mapping a three-valued entitlement plus an attempt in progress to the four statuses the Pro row can say, and the rule that an unverified entitlement opens the offer at S5 (`OfferState.unverified`) rather than at the offer itself.
 - `AboutFlowView.onSunnah` — the Sunnah door is handed up rather than presented here. The reminders screen has two entries (the plan editor's row and this one), and a screen with more than one entry is presented from the nearest common ancestor of its entries (the decision on screens with several entries in `ARCHITECTURE.md`) — the timer, which already hosts this sheet and the plan editor. Presented here it would get a second host and a second flag, and the two doors would disagree about where closing the reminders screen lands.
 - `AboutFlowView.body` — `onOpenOffer` — the permanent entry reports `.manual` whichever state the offer opens in: the value names the door, not the frame behind it.
+- `AboutFlowView.body` — `onPrivacy` — sends `privacyPolicyTapped(.about)`; the link is opened by `SourcesMiddleware`, not by the environment's `openURL`, so the tap is one intent that analytics can count.
 - `AboutFlowView.body` — `onOpenSource` — one tap is one intent: `sourceOriginalOpened` carries the paper's URL, analytics counts it and `SourcesMiddleware` opens it. The event is not raised from `OpenExternalLinkThunk`: the same thunk opens the system Settings, and an event inside it would report that as a paper.
 
 ## AboutFlowView+Props.swift
@@ -38,6 +39,7 @@ Every helper of a screen is a nested, internal type of that screen in its own `<
 - `PaywallFlowView.body` — surface and contents rise together: the 28pt of travel is the card's, not the text's.
 - `PaywallFlowView.body` — `PaywallView` is capped by `contentWidth()` at the one point where it is placed; the backdrop and scrim stay full width.
 - `PaywallFlowView.body` — `onPropsChange` — a screen on its way out keeps the state it was in. `offerClosed` clears the entry point and resets the purchase phase in one action, so the last props would cross-fade the frame on screen (the S6 confirmation, say) back into the plain offer with Buy — and reorder the benefits as the trigger goes nil — under a removal already running. Nothing said after the offer closes has a reader.
+- `PaywallFlowView.body` — `onPrivacy` — `privacyPolicyTapped(.paywall)`, same as About's; the two are told apart only by `source`.
 
 ## PaywallFlowView+Props.swift
 

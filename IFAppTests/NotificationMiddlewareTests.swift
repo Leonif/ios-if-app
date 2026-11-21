@@ -38,7 +38,8 @@ final class NotificationMiddlewareTests: XCTestCase {
     }
 
     func testOtherLifecycleActionsRunNothing() {
-        for action in [AppLifecycleAction.appBecameActive, .pushAuthorizationResolved] {
+        for action in [AppLifecycleAction.appBecameActive,
+                       .pushAuthorizationResolved(source: .fastStart, status: .authorized)] {
             XCTAssertTrue(thunks(after: action).isEmpty)
         }
     }

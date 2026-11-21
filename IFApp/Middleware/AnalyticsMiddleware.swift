@@ -49,11 +49,17 @@ final class AnalyticsMiddleware: Middleware {
             handle(history)
         case let pro as ProAction:
             handle(pro, trigger: trigger(after: app))
-            if let app { reportProStatus(app.proState.entitlement) }
+            if let app {
+                handleRestoreAndNotice(pro, pro: app.proState)
+                reportProStatus(app.proState.entitlement)
+            }
         case let endFast as EndFastAction:
             handle(endFast)
         case let sunnah as SunnahAction:
             if let app { handle(sunnah, settings: app.sunnahState.settings) }
+            if case .settingsChanged = sunnah, let app, let previous = previousSunnah?.settings {
+                reportScheduleChange(from: previous, to: app.sunnahState.settings)
+            }
         default:
             break
         }
@@ -74,6 +80,15 @@ final class AnalyticsMiddleware: Middleware {
                                        pushAllowed: delivery != .denied))
         case .refresh, .systemSettingsTapped:
             break
+        }
+    }
+
+    private func reportScheduleChange(from previous: SunnahSettings, to settings: SunnahSettings) {
+        guard previous.enabled else { return }
+        if !settings.enabled {
+            tracker.log(.sunnahDisabled(previousMode: previous.analyticsMode))
+        } else if settings.analyticsMode != previous.analyticsMode {
+            tracker.log(.sunnahModeChanged(mode: settings.analyticsMode, previousMode: previous.analyticsMode))
         }
     }
 
@@ -184,6 +199,22 @@ final class AnalyticsMiddleware: Middleware {
         }
     }
 
+    private func handleRestoreAndNotice(_ action: ProAction, pro: ProState) {
+        let surface: ProSurface = pro.isOfferOpen ? .paywall : .about
+        switch action {
+        case .restoreStarted:
+            tracker.log(.restoreStarted(source: surface.rawValue, trigger: pro.trigger?.rawValue ?? "none"))
+        case .restoreFoundNothing:
+            tracker.log(.restoreNothingFound(source: surface.rawValue))
+        case let .noticeShown(notice) where previousPro?.notice == nil:
+            tracker.log(.proNoticeShown(kind: notice.analyticsValue))
+        case .noticeDismissed:
+            if let notice = previousPro?.notice { tracker.log(.proNoticeDismissed(kind: notice.analyticsValue)) }
+        default:
+            break
+        }
+    }
+
     private func trigger(after app: AppState?) -> String {
         (app?.proState.trigger ?? previousPro?.trigger ?? .unknown).rawValue
     }
@@ -215,7 +246,12 @@ final class AnalyticsMiddleware: Middleware {
             tracker.log(.homeViewed(state: state.analyticsValue, launch: launch.rawValue))
         case .goalScreenSettled: break
         case .eatingWindowSettled: break
-        case .pushAuthorizationResolved: break
+        case let .pushPromptShown(source):
+            tracker.log(.pushPromptShown(source: source.rawValue))
+        case let .pushAuthorizationResolved(source, status):
+            tracker.log(.pushPromptAnswered(source: source.rawValue, result: PushPromptResult(status).rawValue))
+        case let .privacyPolicyTapped(source):
+            tracker.log(.privacyPolicyOpened(source: source.rawValue))
         case let .pushStatusRead(label):
             tracker.setUserProperty(label, forName: "push_status")
         case let .lastMealLogged(backdated, minutesAgo, inputMethod):

@@ -56,6 +56,19 @@ Why the event catalog and its transport are the way they are. Event and paramete
 - `AnalyticsEvent.fastResultShown` — one per arrival on the result screen; `restored` = `true` when a cold start brought it back, so "once per fast" is the `restored = false` rows.
 - `AnalyticsEvent.fastResultAction` — which of the result screen's three buttons was pressed: `resume`, `start_eating`, `decline` (Skip). The history row on that screen is `history_opened{source=complete_card}` and is not repeated here.
 - `AnalyticsEvent.homeViewed` — the frame of the home screen on arrival (`state`) and whether the arrival was a launch or a return from the background (`launch`). A snapshot, not a transition: see `ReadScreenStateThunk` in `Features/timer/NOTES.md`.
+- `AnalyticsEvent.sunnahModeChanged` — a schedule that was already armed switched to another one (`weekly` / `white_days` / `both`); `previous_mode` is the one it left. The first switching-on stays `sunnah_enabled`, and moving the reminder hour is not a change of mode: the hour is a wheel that writes on every detent.
+- `AnalyticsEvent.sunnahDisabled` — the last switch went off; `previous_mode` is what was armed. Together with `sunnah_enabled` it gives how long the feature is kept, not only how often it is tried.
+- `AnalyticsEvent.privacyPolicyOpened` — the privacy link was tapped; `source` is the screen (`about` / `paywall`, `ProSurface`). On the paywall it is the last thing read before paying or leaving.
+- `AnalyticsEvent.restoreStarted` — a restore attempt began. `source` is `paywall` while an offer is open and `about` otherwise; `trigger` is the offer's door, or `none` when no offer was open. `none` and not `unknown`: `unknown` is what the purchase events report when a door was lost, and a restore from About never had one.
+- `AnalyticsEvent.restoreNothingFound` — the attempt ended with no purchase to bring back; same `source`. A failed restore is `purchase_failed`, not this event.
+- `AnalyticsEvent.pushPromptShown` — the system permission dialog was about to be shown; `source` is which road asked (`fast_start` / `sunnah`, `PushPromptSource`). Sent only once the status was read as `notDetermined`, so a show is a dialog the person really saw.
+- `AnalyticsEvent.pushPromptAnswered` — the status read back after the dialog, as `PushPromptResult`; same `source`. The `push_status` user property is unchanged and keeps describing the current permission, this pair describes the one moment it was asked.
+- `AnalyticsEvent.proNoticeShown` — a one-time Pro notice reached the screen; `kind` is `ProNotice.analyticsValue`. Not raised when the notice replaced one already up: that is not a second sheet appearing.
+- `AnalyticsEvent.proNoticeDismissed` — the notice on screen was closed; `kind` is the one that was up.
+
+## PushPromptResult.swift
+
+- `PushPromptResult` — the `result` values of `push_prompt_answered`. `ephemeral` counts as `allowed` (an App Clip grant, a yes in every sense the app cares about); `no_answer` is a status still `notDetermined` after the request returned: no choice was recorded, whatever the reason, and it must not be read as a refusal.
 
 ## AnalyticsSheet.swift
 

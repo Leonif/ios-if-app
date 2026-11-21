@@ -32,7 +32,8 @@ struct StartFastThunk: Thunk {
         dispatch(TimerAction.started(startTimestamp: startTimestamp,
                                      goalHours: plan.fastHours))
 
-        await SyncPushStatusThunk.requestIfUndetermined(notifications: notifications,
+        await SyncPushStatusThunk.requestIfUndetermined(source: .fastStart,
+                                                        notifications: notifications,
                                                         dispatch: dispatch)
     }
 }
