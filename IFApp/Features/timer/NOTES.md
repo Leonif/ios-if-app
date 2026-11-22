@@ -22,6 +22,7 @@ Why the timer feature's code is the way it is. Read the section of a file before
 - `TimerState.elapsed(at:)` — the single definition of how long the cycle has run: from the start while running (floored at 0, so a start a moment ahead of the clock reads 0, not negative), the staged value otherwise. The screen, the end-of-fast sheet, the time adjuster, the reset event and the offer tint all ask here; written out per caller, a pause or a segmented count would compile in one and be missed in the others.
 - `TimerState.eatingEndTimestamp(plan:)` — the single definition of the window's close moment (countdown card, window-closed push, chained fast, last-meal seed). Meaningless while `isEating` is false. Takes a `Plan`, not hours, on purpose: *why* the window is that long is stated once in `Plan.windowHours`, and a plan cannot be confused at the call site with the goal length — `windowHours: activeGoalHours` would have compiled and produced a 16-hour window instead of 8. Pass `AppState.activePlan` (the plan the cycle runs to), not `planState.plan` (merely what is selected).
 - `TimerState.eatingRemaining(at:plan:)` / `.eatingOverElapsed(at:plan:)` — the two sides of the window's close, both floored at 0: the countdown card and the count-up on the chain screen.
+- `TimerState.showsResult` — the single definition of "the result screen is up": stopped with time staged, no window. Needs no clock, which is why the bootstrap, the analytics of the result screen and the cold-start check can ask it without a moment to pass.
 - `TimerState.screenState(at:plan:)` — which of the six frames the cycle is in. An open eating window shows the countdown until it closes; once closed, the chain screen (count-up + Continue fasting) holds for `closedWindowHorizon` (24h), then falls to idle. Stopped with time staged is the result screen. Running past the goal is `.goalReached` (overtime), otherwise `.active`. One definition for the timer screen and for the offer tint (`AppState.offerPhase(at:)`), which must agree with the screen it was called from on whether a window is up. Pass `AppState.activePlan`: its hours are the goal the cycle runs to.
 - `TimerState.windowEndTimestamp(openedAt:plan:)` — the same arithmetic, named for a window not yet opened: the one a result screen would open from its confirmed ending.
 - `TimerState.closedWindowHorizon` — one horizon for both screens that sit on a window: the window-closed chain screen and the result screen whose window was never opened.
@@ -52,6 +53,11 @@ Why the timer feature's code is the way it is. Read the section of a file before
 ## TimerScreenState.swift
 
 - `TimerScreenState` — the six frames a cycle can be in, as the timer screen draws them. A domain type rather than nested in the screen: the offer tint, presented from the root, branches on it too, and a type owned by one screen would make the root depend on that screen.
+- `TimerScreenState.analyticsValue` — the frame as a fixed ASCII code for `home_viewed.state`; the contract with GA4, so a case renamed in Swift must keep its value.
+
+## EatingEndReason.swift
+
+- `EatingEndReason` — how an eating window ended: `confirmed` (the end-eating confirmation), `skipped` (Skip on the window-closed screen), `lapsed` (the screen dropped a window past its horizon). Raw values are the `eating_window_ended.how` contract.
 
 ## TimerAction.swift
 
@@ -60,10 +66,11 @@ Why the timer feature's code is the way it is. Read the section of a file before
 - `TimerAction.stopped` — `qualifiesAsCompleted` is analytics-only; completed fasts are counted on `goalCelebrated`. `backdatedMinutes` (how far behind the tap the confirmed end was placed) rides in the action because it is the difference of two moments and the tap's clock is gone by the time any middleware sees the state.
 - `TimerAction.stopUndone` — undo from the result screen; `startTimestamp` comes already shifted back by the staged elapsed. Not `.started`: that pins a fresh `goalHours` and clears `hasCelebrated`, rewriting the goal the fast ran to and replaying the goal moment (session and streak day counted twice).
 - `TimerAction.reset(elapsed:)` — analytics-only (running time at the reset, or the staged value). Travels in the action because middleware sees post-reduce state, where the timer is already cleared.
-- `TimerAction.timeAdjusted` — `runningStartTimestamp` is non-nil only while running.
 - `TimerAction.goalCelebrated` — `dayKey` (the day the goal counts toward) is injected so the reducer stays pure and a fast crossing midnight credits the day the goal was reached. `ownsFreeze` rides along for the same reason: the protected day is Pro's, the entitlement lives in `ProState`, and the timer reducer sees only its substate. Read once when the goal lands, so a later purchase or refund cannot re-decide a banked streak.
 - `TimerAction.eatingStarted` — `startTimestamp` = when the window opened.
-- `TimerAction` — `startFastTapped`, `resumeTapped`, `resetTapped`, `startEatingTapped`, `continueFastingTapped`, `goalMomentStarted` — intents: what the person did (or, for the goal moment, that the screen started playing it). They carry nothing and change no state; `TimerMiddleware` turns each into its thunk, and the thunk sends the facts above. Analytics stays silent on them: the event hangs off the fact the thunk sends, so logging the intent as well would count every start twice.
+- `TimerAction.eatingEnded(reason:)` — the reason is for analytics only (`eating_window_ended.how`); the reducer ends the window the same way for all three.
+- `TimerAction.resultShown(restored:)` — the result screen came up: sent last by `ConfirmEndFastThunk` (after the offer is armed, so a reader of the event sees the state the ending left) and by `TimerMiddleware` on a cold start that restores the screen. Changes no state; it exists for `fast_result_shown`, which cannot hang off `.stopped` because a restored screen has no `.stopped`.
+- `TimerAction` — `startFastTapped`, `resumeTapped`, `resetTapped`, `startEatingTapped`, `continueFastingTapped`, `goalMomentStarted` — intents: what the person did (or, for the goal moment, that the screen started playing it). They carry nothing and change no state; `TimerMiddleware` turns each into its thunk, and the thunk sends the facts above. Analytics stays silent on them: the event hangs off the fact the thunk sends, so logging the intent as well would count every start twice. One deliberate exception: `resumeTapped`, `startEatingTapped` and `resetTapped` pressed on the result screen are logged as `fast_result_action`, because the facts they lead to do not say which screen they came from (see `AnalyticsMiddleware.handleResult(_:app:)` in `Middleware/NOTES.md`).
 
 ## TimerReducer.swift
 
@@ -299,10 +306,6 @@ Why the timer feature's code is the way it is. Read the section of a file before
 - `StreakMilestoneSheet` — "N days in a row" at 3/7/14/30, once per threshold after the goal moment settles; calm editorial, one close button.
 - `StreakMilestoneSheet.body` — same overlay mechanics as `ResetConfirmSheet` (always-present stack, independent scrim/sheet transitions, real bottom inset with a home-button minimum, full opacity in travel, hit testing only while open).
 
-## AdjustTimeThunk.swift
-
-- `AdjustTimeThunk` — while running, re-bases `fastStartTimestamp` so the count keeps ticking from the adjusted value.
-
 ## CelebrateGoalThunk.swift
 
 - `CelebrateGoalThunk` — stamps the day the goal was *crossed* (`Clock.goalDayKey`), not the day the thunk ran, so a back-dated fast whose goal landed before midnight credits the same day the history screen does. The reducer is idempotent, so a second call (relaunch, scene-phase replay) changes nothing.
@@ -336,6 +339,10 @@ Why the timer feature's code is the way it is. Read the section of a file before
 ## StartEatingThunk.swift
 
 - `StartEatingThunk` — opens the window from the complete screen; length derives from the plan. The window is anchored to the meal (`fastEndTimestamp`), not the tap: someone who sat on the result screen an hour, or back-dated the ending by two, gets a window that closes on time instead of one that runs long and drags the chain. The tap stands in only when there is no confirmed ending (state persisted by a build that did not record one).
+
+## ReadScreenStateThunk.swift
+
+- `ReadScreenStateThunk` — the snapshot behind `home_viewed`: which frame the screen is in as the person arrives. A thunk because the frame depends on the clock (a window may have closed, a goal passed, while the app was away); the moment is read here and nowhere else (invariants 1 and 6). Reported as a snapshot on arrival rather than as an event per transition: the time-driven transitions happen in the background, and an event for them would carry the time the app was opened, not the time they happened.
 
 ## StartFastThunk.swift
 

@@ -9,6 +9,7 @@ import StoreKit
 struct StoreRepository: StoreRepositoryProtocol {
     private enum Key {
         static let verifiedEntitlement = "pro_entitlement_verified"
+        static let purchaseAwaitingApproval = "pro_purchase_awaiting_approval"
     }
 
     private let defaults: UserDefaults
@@ -72,8 +73,10 @@ struct StoreRepository: StoreRepositoryProtocol {
                     }
                     await transaction.finish()
                     remember(true)
+                    defaults.removeObject(forKey: Key.purchaseAwaitingApproval)
                     return .purchased
                 case .pending:
+                    defaults.set(true, forKey: Key.purchaseAwaitingApproval)
                     return .pending
                 case .userCancelled:
                     return .cancelled
@@ -99,7 +102,7 @@ struct StoreRepository: StoreRepositoryProtocol {
 
     // MARK: - Listening
 
-    func entitlementUpdates() -> AsyncStream<Entitlement> {
+    func entitlementUpdates() -> AsyncStream<EntitlementUpdate> {
         AsyncStream { continuation in
             let task = Task {
                 for await update in Transaction.updates {
@@ -107,12 +110,26 @@ struct StoreRepository: StoreRepositoryProtocol {
                     await transaction.finish()
                     let owned = await ownsPro()
                     remember(owned)
-                    continuation.yield(owned ? .pro : .free)
+                    if owned, approvesPendingPurchase(transaction) {
+                        continuation.yield(.pendingPurchaseApproved)
+                    } else {
+                        continuation.yield(.changed(owned ? .pro : .free))
+                    }
                 }
                 continuation.finish()
             }
             continuation.onTermination = { _ in task.cancel() }
         }
+    }
+
+    private func approvesPendingPurchase(_ transaction: Transaction) -> Bool {
+        guard transaction.productID == ProCatalog.productID,
+              transaction.ownershipType == .purchased,
+              transaction.revocationDate == nil,
+              defaults.bool(forKey: Key.purchaseAwaitingApproval)
+        else { return false }
+        defaults.removeObject(forKey: Key.purchaseAwaitingApproval)
+        return true
     }
 
     // MARK: - Product lookup

@@ -59,11 +59,16 @@ Codes used below: T1' / T2 / T3 / T4 are the offer's trigger rules and S1-S6 the
 - `PurchasePhase.granted` — the right is in hand and not yet confirmed to the user. Every way of coming by it lands here: money changing hands is not allowed to be quieter than a free Restore.
 - `PurchasePhase.outlivesOffer` — whether the phase describes something still happening off the offer screen and so survives it opening or closing. Ask to Buy is the only one: the request is out with whoever approves it and resolves through `Transaction.updates` whenever they get to it, possibly long after the user walked away. Every other phase is feedback about one presentation and says nothing about the next (edge 18).
 
+## PurchaseFlow.swift
+
+- `PurchaseFlow` — the `flow` parameter of `purchase_completed`: `direct` when the sheet returned the purchase, `deferred` when it came back later through an approval (Ask to Buy, Strong Customer Authentication). A fixed ASCII list; a rename splits the GA4 series in two.
+
 ## ProNotice.swift
 
 - `ProNotice` — the two things the app has to say after the entitlement goes away. They share one sheet and differ only in when it appears: the first at the next neutral moment, the second at the next fast that runs to a different goal. Never shown together: told at once, "Pro is gone" swallows "and your goal is now sixteen hours", and the second is the one that changes what the timer does.
 - `ProNotice.entitlementRevoked` — edge 6. The reason is never named: a refund and leaving a Family Sharing group are the same fact to the user, and one key covers both.
 - `ProNotice.goalChanged` — edge 17, the other half of edge 9: the fast in flight was allowed to finish on its custom goal, so the next one starting shorter has to be said out loud.
+- `ProNotice.analyticsValue` — the `kind` of `pro_notice_shown` / `pro_notice_dismissed`: `entitlement_revoked`, `goal_changed`. The fallback hours are left out: the question is which notice people meet, not which goal they fell back to.
 
 ## OfferState.swift
 
@@ -102,6 +107,7 @@ Codes used below: T1' / T2 / T3 / T4 are the offer's trigger rules and S1-S6 the
 - `ProAction.storeResolved` — what is owned and what is for sale arrive together: they come from the same round trip, and disagreeing halves are worse than a slightly later answer.
 - `ProAction.entitlementChanged` — the entitlement changed under us: a purchase made elsewhere, an approved Ask to Buy, a refund, a family member leaving the group.
 - `ProAction.purchasePending` — Ask to Buy: the purchase exists but nobody has approved it yet.
+- `ProAction.pendingPurchaseApproved` — the purchase `purchasePending` announced has gone through. Dispatched right after `entitlementChanged(.pro)`, which already carries everything the state needs; this one exists for analytics, which must tell a sale from an entitlement arriving from elsewhere.
 - `ProAction.purchaseFailed` — `cancelled` means the user backed out; the screen returns to the offer, not to an error.
 - `ProAction.restoreFoundNothing` — not an error: the screen goes back to the offer, now with a verified answer behind it.
 - `ProAction.nothingToRestoreExpired` — the transient "nothing to restore" line has had its couple of seconds.
@@ -172,6 +178,7 @@ Codes used below: T1' / T2 / T3 / T4 are the offer's trigger rules and S1-S6 the
 - `SyncEntitlementThunk` — asks what this install owns and what the product costs in one thunk: it is one round trip, and the answer to "is it owned" depends on whether the store could be reached at all, which is what the product lookup establishes.
 - `SyncEntitlementThunk` — then follows every change nobody asked for (an approved Ask to Buy, a purchase on another device, a refund, a family member leaving the group) for as long as the app runs; the thunk never finishes, and the store runs every thunk in its own task, so nothing waits on it. Started once, on `appOpened`, which `IFAppApp.init` dispatches once per process.
 - `SyncEntitlementThunk.execute` — the change stream is opened before the refresh: a change landing during the round trip is buffered and reported after `storeResolved`, so the newer answer is the one that stays.
+- `SyncEntitlementThunk.execute` — `.pendingPurchaseApproved` — the state change first, the sale second: the reducer moves S4 to S6 on `entitlementChanged`, and `purchase_completed` then goes out with `pro_status` already `pro`.
 
 ## RestorePurchasesThunk.swift
 

@@ -16,8 +16,14 @@ struct SyncEntitlementThunk: Thunk {
         let updates = store.entitlementUpdates()
         let resolved = await store.refresh()
         dispatch(ProAction.storeResolved(entitlement: resolved.entitlement, product: resolved.product))
-        for await entitlement in updates {
-            dispatch(ProAction.entitlementChanged(entitlement))
+        for await update in updates {
+            switch update {
+            case let .changed(entitlement):
+                dispatch(ProAction.entitlementChanged(entitlement))
+            case .pendingPurchaseApproved:
+                dispatch(ProAction.entitlementChanged(.pro))
+                dispatch(ProAction.pendingPurchaseApproved)
+            }
         }
     }
 }

@@ -20,4 +20,6 @@ enum EndFastAction: Action {
     case chipTapped(EndFastChipOffset)
     case stepTapped(minutes: Int)
     case confirmTapped
+    case keepFastTapped
+    case closeTapped
 }

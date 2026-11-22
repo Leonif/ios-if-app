@@ -13,6 +13,8 @@ Why the app's composition root, root state and clock are the way they are. Read 
 
 - `AppLifecycleAction` — app-level signals that mutate no substate but drive side effects (analytics, review, notifications). Reducers ignore them; middleware reacts.
 - `AppLifecycleAction.appBecameActive` — the scene became active (cold start or return from background). Its one consumer is `SunnahMiddleware`, which re-syncs the reminders on it; not a funnel event.
+- `AppLifecycleAction.appEnteredForeground` — the scene came back from the background. Sent by the timer screen only after a real `.background`, so neither a cold start, nor a pop from History, nor a bounce through `.inactive` produces it. `TimerMiddleware` reads the screen state on it.
+- `AppLifecycleAction.screenStateRead(state:launch:)` — the frame the home screen is in as the person arrives, read by `ReadScreenStateThunk` against the clock; `AnalyticsMiddleware` logs it as `home_viewed`.
 - `AppLifecycleAction.sourceArticleOpened` — `articleID` is the paper's index in `SourceArticle.all`, the same identifier the rows are addressed by.
 - `AppLifecycleAction.sourceOriginalOpened` — dispatched from the reader's "read the original" button and nowhere else, and it is the whole tap: the analytics event hangs off it and `SourcesMiddleware` opens its `url`. `OpenExternalLinkThunk` also opens the system Settings, so the event cannot hang off the thunk without counting that as a paper.
 - `AppLifecycleAction.sourceArticleClosed` — carries whether the foot of the article had been on screen.
@@ -20,10 +22,16 @@ Why the app's composition root, root state and clock are the way they are. Read 
 - `AppLifecycleAction.streakMilestone` — a streak milestone (3/7/14/30 days) was reached and its card shown.
 - `AppLifecycleAction.goalScreenSettled` — the goal-reached screen is on display and its moment has finished playing. Sent only from the `goalReached` state; the milestone card hangs off it.
 - `AppLifecycleAction.eatingWindowSettled` — the eating window opened by "Start eating window" is on screen, its card has settled, and nothing covers it. Sent only after `TimerAction.eatingStarted`, and only when the one-time offer was not owed; the review prompt hangs off it.
-- `AppLifecycleAction.pushAuthorizationResolved` — the user just answered the notification permission dialog. Reducers ignore it; it exists so `NotificationMiddleware` re-runs its sync, because the goal push scheduled on `.started` was rejected while the permission did not yet exist. Not a funnel event.
+- `AppLifecycleAction.pushPromptShown(source:)` — the notification permission dialog is about to go up, and which road asked. Sent by `SyncPushStatusThunk.requestIfUndetermined` after the status was read as undetermined, so it never counts an ask the system would have swallowed. `AnalyticsMiddleware` logs it as `push_prompt_shown`.
+- `AppLifecycleAction.pushAuthorizationResolved(source:status:)` — the user just answered the notification permission dialog. Reducers ignore it; `NotificationMiddleware` re-runs its sync on it, because the goal push scheduled on `.started` was rejected while the permission did not yet exist, and `SunnahMiddleware` schedules on the answer. `AnalyticsMiddleware` logs `push_prompt_answered` from its `source` and `status`.
 - `AppLifecycleAction.pushStatusRead(label:)` — the notification permission as just read, carried to `AnalyticsMiddleware`, which writes it as the `push_status` user property. A thunk reads the status but does not log it: analytics is written only from middleware.
 - `AppLifecycleAction.fastChained` — a fast was started from the window-closed screen: the chain held.
 - `AppLifecycleAction.themeActive` — `dark` is system dark mode; the app follows the system scheme and has no in-app theme toggle.
+- `AppLifecycleAction.privacyPolicyTapped(source:)` — the privacy link on About or on the offer screen, and the whole tap: `AnalyticsMiddleware` counts it and `SourcesMiddleware` opens `SiteLinks.privacyPolicy`. The URL is not carried: it is one per locale and resolved where it is opened.
+
+## AppLaunch.swift
+
+- `AppLaunch` — which arrival a `home_viewed` describes: `cold` (launch) or `warm` (back from the background). Raw values are the `launch` contract with GA4.
 
 ## ReviewPromptTrigger.swift
 
@@ -37,6 +45,14 @@ Why the app's composition root, root state and clock are the way they are. Read 
 - `HistoryEntrySource.completeCard` — "Saved to your history" in the complete card.
 - `HistoryEntrySource.eatingWindow` — "Last fast · 16h 24m" in the eating-window card.
 - `HistoryEntrySource.endFastOverlap` — "Open that fast" in the end-fast sheet's refusal: the record standing in the way of a back-dated ending, opened so it can be deleted.
+
+## ProSurface.swift
+
+- `ProSurface` — the two screens that carry the Pro service links (About IF24 and the offer). The raw value is the GA4 `source` of `privacy_policy_opened`, `restore_started` and `restore_nothing_found`. Lives in `Core` next to the other `source` types of `AppLifecycleAction` payloads.
+
+## PushPromptSource.swift
+
+- `PushPromptSource` — which road asked for the notification permission: the first fast start (`fast_start`) or the Sunnah opt-in (`sunnah`). The raw value is the GA4 `source` parameter of `push_prompt_shown` / `push_prompt_answered`; the ask is one-time, so the split says which feature spent it.
 
 ## SunnahEntrySource.swift
 

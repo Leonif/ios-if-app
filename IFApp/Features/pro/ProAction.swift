@@ -19,6 +19,7 @@ enum ProAction: Action {
     case purchaseStarted
     case purchaseCompleted
     case purchasePending
+    case pendingPurchaseApproved
     case purchaseFailed(PurchaseFailure)
 
     case restoreTapped

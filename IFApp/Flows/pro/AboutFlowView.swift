@@ -9,7 +9,6 @@ import SwiftUI
 struct AboutFlowView: View {
     private let store: Store<AppState>
     @State private var props: Props
-    @Environment(\.openURL) private var openURL
     private let onSunnah: () -> Void
 
     init(store: Store<AppState>, onSunnah: @escaping () -> Void) {
@@ -24,7 +23,7 @@ struct AboutFlowView: View {
             showsNothingToRestore: props.showsNothingToRestore,
             onOpenOffer: { store.dispatch(ProAction.offerOpened(trigger: .manual)) },
             onRestore: { store.dispatch(ProAction.restoreTapped) },
-            onPrivacy: { openURL(SiteLinks.privacyPolicy) },
+            onPrivacy: { store.dispatch(AppLifecycleAction.privacyPolicyTapped(source: .about)) },
             onSunnah: onSunnah,
             onOpenSource: { articleID, url in
                 store.dispatch(AppLifecycleAction.sourceOriginalOpened(articleID: articleID, url: url))

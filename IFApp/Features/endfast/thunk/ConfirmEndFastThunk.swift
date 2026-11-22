@@ -37,5 +37,6 @@ struct ConfirmEndFastThunk: Thunk {
         if OfferQualification.qualifies(elapsed: elapsed, goalHours: app.activeGoalHours) {
             dispatch(ProAction.autoOfferArmed)
         }
+        dispatch(TimerAction.resultShown(restored: false))
     }
 }

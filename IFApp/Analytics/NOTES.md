@@ -26,7 +26,6 @@ Why the event catalog and its transport are the way they are. Event and paramete
 - `AnalyticsEvent.fastReset` — `elapsed_minutes` is whole minutes from the start of the fast to the reset, and that number is the whole point of the event: minutes mean the user was fixing a wrong start time, hours mean they abandoned the fast. Read as a distribution over buckets, never as an average.
 - `AnalyticsEvent.eatingWindowStarted` — the user opened the eating window from the complete screen.
 - `AnalyticsEvent.fastChained` — the user started the next fast from the window-closed screen (the chain held). Accompanies `fast_started`.
-- `AnalyticsEvent.timeAdjusted` — the user nudged the elapsed time (manual ± correction).
 - `AnalyticsEvent.endFastRefused` — the end-fast sheet refused the chosen end because it overlaps a fast already saved. `unavoidable` means the clash is on the fast's own start, so no end could clear it — the dead-end kind. The split shows how often a real user hits a refusal and how often it is the dead end, to tell whether it needs more work. Sent as `"1"` / `"0"` text.
 - `AnalyticsEvent.lastMealLogged` — the user confirmed the Last-meal picker. `backdated` = started in the past (a real meal time) vs fresh "now"; `minutes_ago` = how far back; `input_method` = which control produced the answer (`MealInputMethod`).
 - `AnalyticsEvent.lastMealLogged` — `backdated` — a string, and a trustworthy one only because the meal ribbon does not seed: `MealState` holds a distance that starts at zero. A sheet that seeds its value on open reads `true` after the first open regardless, and the flag would stop saying what it claims.
@@ -48,6 +47,41 @@ Why the event catalog and its transport are the way they are. Event and paramete
 - `AnalyticsEvent.paywallShown` — the offer screen was shown; `trigger` is a `PaywallTrigger` raw value. At 20-35 shows a month it is read as a distribution over triggers, never as a rate.
 - `AnalyticsEvent.paywallDismissed` — the offer screen was closed without a purchase.
 - `AnalyticsEvent.purchaseStarted` — the Buy button was tapped and Apple's sheet was asked for.
+- `AnalyticsEvent.purchaseCompleted` — Pro was bought on this install; `flow` is a `PurchaseFlow` raw value: `direct` from the sheet, `deferred` from an approval that landed later. Reconciled against units in the sales report, which also holds purchases this event cannot see: devices where Firebase is not configured (`DefaultAnalyticsClient.isFirebaseConfigured`) and approvals that land after the app is gone.
 - `AnalyticsEvent.purchaseFailed` — the attempt ended without Pro; `reason` is a `PurchaseFailure` raw value. "pending" is Ask to Buy, which may still be approved later.
 - `AnalyticsEvent.restoreCompleted` — Restore purchases brought the entitlement back.
 - `AnalyticsEvent.themeActive` — the appearance the app is used in (`dark` = system dark mode). Fires on screen appear and on live theme switches, so count users per `theme` value to see which appearance the audience actually uses.
+- `AnalyticsEvent.eatingWindowEnded` — `how` is `EatingEndReason`: `confirmed`, `skipped`, or `lapsed` (the app closed a window past its horizon, not a choice).
+- `AnalyticsEvent.sheetShown` / `.sheetResult` — one pair of events for the four sheets of the timer screen, told apart by `sheet`. `entry` is only on `end_fast`, `source` only on `last_meal`; the other two carry `sheet` alone. A show without a result is a sheet the app closed itself (a confirmation the clock made moot), so "shown − results" is that remainder, not an error.
+- `AnalyticsEvent.fastResultShown` — one per arrival on the result screen; `restored` = `true` when a cold start brought it back, so "once per fast" is the `restored = false` rows.
+- `AnalyticsEvent.fastResultAction` — which of the result screen's three buttons was pressed: `resume`, `start_eating`, `decline` (Skip). The history row on that screen is `history_opened{source=complete_card}` and is not repeated here.
+- `AnalyticsEvent.homeViewed` — the frame of the home screen on arrival (`state`) and whether the arrival was a launch or a return from the background (`launch`). A snapshot, not a transition: see `ReadScreenStateThunk` in `Features/timer/NOTES.md`.
+- `AnalyticsEvent.sunnahModeChanged` — a schedule that was already armed switched to another one (`weekly` / `white_days` / `both`); `previous_mode` is the one it left. The first switching-on stays `sunnah_enabled`, and moving the reminder hour is not a change of mode: the hour is a wheel that writes on every detent.
+- `AnalyticsEvent.sunnahDisabled` — the last switch went off; `previous_mode` is what was armed. Together with `sunnah_enabled` it gives how long the feature is kept, not only how often it is tried.
+- `AnalyticsEvent.privacyPolicyOpened` — the privacy link was tapped; `source` is the screen (`about` / `paywall`, `ProSurface`). On the paywall it is the last thing read before paying or leaving.
+- `AnalyticsEvent.restoreStarted` — a restore attempt began. `source` is `paywall` while an offer is open and `about` otherwise; `trigger` is the offer's door, or `none` when no offer was open. `none` and not `unknown`: `unknown` is what the purchase events report when a door was lost, and a restore from About never had one.
+- `AnalyticsEvent.restoreNothingFound` — the attempt ended with no purchase to bring back; same `source`. A failed restore is `purchase_failed`, not this event.
+- `AnalyticsEvent.pushPromptShown` — the system permission dialog was about to be shown; `source` is which road asked (`fast_start` / `sunnah`, `PushPromptSource`). Sent only once the status was read as `notDetermined`, so a show is a dialog the person really saw.
+- `AnalyticsEvent.pushPromptAnswered` — the status read back after the dialog, as `PushPromptResult`; same `source`. The `push_status` user property is unchanged and keeps describing the current permission, this pair describes the one moment it was asked.
+- `AnalyticsEvent.proNoticeShown` — a one-time Pro notice reached the screen; `kind` is `ProNotice.analyticsValue`. Not raised when the notice replaced one already up: that is not a second sheet appearing.
+- `AnalyticsEvent.proNoticeDismissed` — the notice on screen was closed; `kind` is the one that was up.
+
+## PushPromptResult.swift
+
+- `PushPromptResult` — the `result` values of `push_prompt_answered`. `ephemeral` counts as `allowed` (an App Clip grant, a yes in every sense the app cares about); `no_answer` is a status still `notDetermined` after the request returned: no choice was recorded, whatever the reason, and it must not be read as a refusal.
+
+## AnalyticsSheet.swift
+
+- `AnalyticsSheet` — the `sheet` values of `sheet_shown` / `sheet_result`. Fixed ASCII, never the sheet's title.
+
+## AnalyticsSheetResult.swift
+
+- `AnalyticsSheetResult` — the `result` values. `keep_fast` and `close` are kept apart on the end-fast sheet: one is the named safe action, the other the cross or the scrim, and which of the two people use is the question.
+
+## LastMealSheetSource.swift
+
+- `LastMealSheetSource` — where the last-meal sheet was opened from: `idle` or `window_closed`.
+
+## FastResultButton.swift
+
+- `FastResultButton` — the `button` values of `fast_result_action`. Skip is `decline`: it declines the eating window, and the event names the choice, not the label.

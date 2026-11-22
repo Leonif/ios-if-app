@@ -16,7 +16,6 @@ final class AnalyticsEventTests: XCTestCase {
         .fastReset(elapsedMinutes: 45),
         .eatingWindowStarted,
         .fastChained,
-        .timeAdjusted,
         .lastMealLogged(backdated: true, minutesAgo: 7, inputMethod: "ribbon"),
         .sourcesOpened,
         .sourceArticleOpened(articleID: 2),
@@ -35,10 +34,25 @@ final class AnalyticsEventTests: XCTestCase {
         .paywallShown(trigger: "manual"),
         .paywallDismissed(trigger: "manual"),
         .purchaseStarted(trigger: "manual", product: "pro"),
-        .purchaseCompleted(trigger: "manual", product: "pro"),
+        .purchaseCompleted(trigger: "manual", product: "pro", flow: "deferred"),
         .purchaseFailed(trigger: "manual", reason: "cancelled"),
         .restoreCompleted,
         .themeActive(dark: true),
+        .eatingWindowEnded(how: "lapsed"),
+        .sheetShown(sheet: "end_fast", entry: "near_goal", source: nil),
+        .sheetResult(sheet: "end_fast", result: "keep_fast"),
+        .fastResultShown(goalReached: true, restored: false),
+        .fastResultAction(button: "decline", goalReached: false),
+        .homeViewed(state: "eating_over", launch: "warm"),
+        .sunnahModeChanged(mode: "both", previousMode: "weekly"),
+        .sunnahDisabled(previousMode: "white_days"),
+        .privacyPolicyOpened(source: "paywall"),
+        .restoreStarted(source: "about", trigger: "none"),
+        .restoreNothingFound(source: "about"),
+        .pushPromptShown(source: "fast_start"),
+        .pushPromptAnswered(source: "sunnah", result: "no_answer"),
+        .proNoticeShown(kind: "goal_changed"),
+        .proNoticeDismissed(kind: "entitlement_revoked"),
     ]
 
     private static let numericOnPurpose: Set<String> = ["duration_seconds"]
@@ -94,7 +108,7 @@ final class AnalyticsEventTests: XCTestCase {
         let names = Self.catalog.map(\.name)
         XCTAssertEqual(Set(names).count, names.count, "duplicate sample in the catalog")
         XCTAssertEqual(
-            names.count, 31,
+            names.count, 45,
             "AnalyticsEvent gained or lost a case — add its sample to `catalog` and "
             + "update this count"
         )

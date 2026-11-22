@@ -18,7 +18,6 @@ enum AnalyticsEvent {
     case fastReset(elapsedMinutes: Int)
     case eatingWindowStarted
     case fastChained
-    case timeAdjusted
     case endFastRefused(unavoidable: Bool)
     case lastMealLogged(backdated: Bool, minutesAgo: Int, inputMethod: String)
     case sourcesOpened
@@ -38,10 +37,25 @@ enum AnalyticsEvent {
     case paywallShown(trigger: String)
     case paywallDismissed(trigger: String)
     case purchaseStarted(trigger: String, product: String)
-    case purchaseCompleted(trigger: String, product: String)
+    case purchaseCompleted(trigger: String, product: String, flow: String)
     case purchaseFailed(trigger: String, reason: String)
     case restoreCompleted
     case themeActive(dark: Bool)
+    case eatingWindowEnded(how: String)
+    case sheetShown(sheet: String, entry: String?, source: String?)
+    case sheetResult(sheet: String, result: String)
+    case fastResultShown(goalReached: Bool, restored: Bool)
+    case fastResultAction(button: String, goalReached: Bool)
+    case homeViewed(state: String, launch: String)
+    case sunnahModeChanged(mode: String, previousMode: String)
+    case sunnahDisabled(previousMode: String)
+    case privacyPolicyOpened(source: String)
+    case restoreStarted(source: String, trigger: String)
+    case restoreNothingFound(source: String)
+    case pushPromptShown(source: String)
+    case pushPromptAnswered(source: String, result: String)
+    case proNoticeShown(kind: String)
+    case proNoticeDismissed(kind: String)
 
     var name: String {
         switch self {
@@ -53,7 +67,6 @@ enum AnalyticsEvent {
         case .fastReset: return "fast_reset"
         case .eatingWindowStarted: return "eating_window_started"
         case .fastChained: return "fast_chained"
-        case .timeAdjusted: return "time_adjusted"
         case .endFastRefused: return "end_fast_refused"
         case .lastMealLogged: return "last_meal_logged"
         case .sourcesOpened: return "sources_opened"
@@ -77,6 +90,21 @@ enum AnalyticsEvent {
         case .purchaseFailed: return "purchase_failed"
         case .restoreCompleted: return "restore_completed"
         case .themeActive: return "theme_active"
+        case .eatingWindowEnded: return "eating_window_ended"
+        case .sheetShown: return "sheet_shown"
+        case .sheetResult: return "sheet_result"
+        case .fastResultShown: return "fast_result_shown"
+        case .fastResultAction: return "fast_result_action"
+        case .homeViewed: return "home_viewed"
+        case .sunnahModeChanged: return "sunnah_mode_changed"
+        case .sunnahDisabled: return "sunnah_disabled"
+        case .privacyPolicyOpened: return "privacy_policy_opened"
+        case .restoreStarted: return "restore_started"
+        case .restoreNothingFound: return "restore_nothing_found"
+        case .pushPromptShown: return "push_prompt_shown"
+        case .pushPromptAnswered: return "push_prompt_answered"
+        case .proNoticeShown: return "pro_notice_shown"
+        case .proNoticeDismissed: return "pro_notice_dismissed"
         }
     }
 
@@ -136,18 +164,72 @@ enum AnalyticsEvent {
             ]
         case let .paywallShown(trigger), let .paywallDismissed(trigger):
             return ["trigger": trigger]
-        case let .purchaseStarted(trigger, product),
-             let .purchaseCompleted(trigger, product):
+        case let .purchaseStarted(trigger, product):
             return [
                 "trigger": trigger,
                 "product": product,
+            ]
+        case let .purchaseCompleted(trigger, product, flow):
+            return [
+                "trigger": trigger,
+                "product": product,
+                "flow": flow,
             ]
         case let .purchaseFailed(trigger, reason):
             return [
                 "trigger": trigger,
                 "reason": reason,
             ]
-        case .appOpened, .eatingWindowStarted, .fastChained, .timeAdjusted, .sourcesOpened,
+        case let .eatingWindowEnded(how):
+            return ["how": how]
+        case let .sheetShown(sheet, entry, source):
+            var parameters = ["sheet": sheet]
+            parameters["entry"] = entry
+            parameters["source"] = source
+            return parameters
+        case let .sheetResult(sheet, result):
+            return [
+                "sheet": sheet,
+                "result": result,
+            ]
+        case let .fastResultShown(goalReached, restored):
+            return [
+                "goal_reached": goalReached ? "true" : "false",
+                "restored": restored ? "true" : "false",
+            ]
+        case let .fastResultAction(button, goalReached):
+            return [
+                "button": button,
+                "goal_reached": goalReached ? "true" : "false",
+            ]
+        case let .homeViewed(state, launch):
+            return [
+                "state": state,
+                "launch": launch,
+            ]
+        case let .sunnahModeChanged(mode, previousMode):
+            return [
+                "mode": mode,
+                "previous_mode": previousMode,
+            ]
+        case let .sunnahDisabled(previousMode):
+            return ["previous_mode": previousMode]
+        case let .privacyPolicyOpened(source), let .restoreNothingFound(source),
+             let .pushPromptShown(source):
+            return ["source": source]
+        case let .restoreStarted(source, trigger):
+            return [
+                "source": source,
+                "trigger": trigger,
+            ]
+        case let .pushPromptAnswered(source, result):
+            return [
+                "source": source,
+                "result": result,
+            ]
+        case let .proNoticeShown(kind), let .proNoticeDismissed(kind):
+            return ["kind": kind]
+        case .appOpened, .eatingWindowStarted, .fastChained, .sourcesOpened,
              .historyRecordDeleted, .historyExported, .restoreCompleted, .fastStopUndone:
             return [:]
         }

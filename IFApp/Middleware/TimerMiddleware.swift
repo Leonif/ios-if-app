@@ -23,6 +23,13 @@ final class TimerMiddleware: Middleware {
             dispatch(ContinueFastingThunk())
         case TimerAction.goalMomentStarted:
             dispatch(CelebrateGoalThunk())
+        case AppLifecycleAction.appOpened:
+            if let app = state as? AppState, app.timerState.showsResult {
+                dispatch(TimerAction.resultShown(restored: true))
+            }
+            dispatch(ReadScreenStateThunk(launch: .cold))
+        case AppLifecycleAction.appEnteredForeground:
+            dispatch(ReadScreenStateThunk(launch: .warm))
         default:
             break
         }

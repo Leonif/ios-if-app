@@ -14,6 +14,8 @@ enum UIAction: Action {
     case streakMilestoneClosed
     case resetConfirmOpened
     case resetConfirmClosed
+    case resetConfirmDismissed
     case endEatingConfirmOpened
     case endEatingConfirmClosed
+    case endEatingConfirmDismissed
 }

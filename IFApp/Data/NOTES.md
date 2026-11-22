@@ -104,11 +104,13 @@ Why the repositories are the way they are. `UserDefaults` keys and file names be
 - `StoreRepository` — the whole of StoreKit 2 for this app: one non-consumable, its price, buying, restoring, and being told when it goes away. Everything above this file speaks in `Entitlement` and outcomes and never imports StoreKit.
 - `StoreRepository` — verification is deliberately three-valued. `Transaction.currentEntitlements` never throws and returns nothing both when the user did not buy and when this install has not yet reached the store (a fresh install in airplane mode). Collapsing those into "free" tells a paying customer their purchase is gone, so the store is probed separately and "we could not check" is reported as such.
 - `StoreRepository.Key.verifiedEntitlement` — the last verified verdict. Its absence is meaningful: this install has never had an answer from the store, the only condition under which the entitlement is reported as unknown.
+- `StoreRepository.Key.purchaseAwaitingApproval` — this install asked for a purchase and was told to wait (Ask to Buy, or a bank's Strong Customer Authentication). Kept on disk, not in state: the approval routinely lands after the app was killed, and it then arrives on the next launch through `Transaction.updates` as an unfinished transaction. Cleared by the approval it was waiting for and by a purchase that went through on the sheet. A declined request leaves it set; the next purchase of the product reaching this install through `Transaction.updates` (bought on another device of the same account) is then counted as the approval — rare enough to accept, and the error runs towards the sales report, not away from it.
 - `StoreRepository.refresh()` — `.found` / `.missing` — the store answered, so an empty entitlement set is the truth about this install whatever was cached before; this is also how a refund or a family member's departure settles.
 - `StoreRepository.refresh()` — `.unreachable` — no answer, so a previously verified verdict stands: a purchase already seen on this device must survive a flight, and one already known to be absent does not need re-proving to show the offer.
 - `StoreRepository.ownsPro()` — true when a non-revoked, verified transaction for the product is on this device.
 - `StoreRepository.restore()` — backing out of the App Store sign-in comes back as `cancelled`, which the reducer treats as "nothing happened" rather than as an error.
 - `StoreRepository.entitlementUpdates()` — re-reads rather than trusting the single transaction: a revocation and a purchase arrive through the same door, and only the full set says which side the user ends up on.
+- `StoreRepository.entitlementUpdates()` — `.pendingPurchaseApproved` — the one update that is a purchase rather than a change: the money moved only now, and the attempt it closes was reported as `purchase_failed reason=pending`. Recognised by the marker above, not by the transaction alone: a purchase on another device of the same account and a returned refund come through the same door, and those were already counted where they happened or are not a sale. A family member's share (`ownershipType == .familyShared`) is never a purchase of this account.
 - `StoreRepository.ProductLookup.missing` — the store answered and does not know the identifier: a configuration mistake on our side, not the user's connection.
 - `StoreRepository.reason(for:)` — maps a StoreKit throw onto the reasons the offer screen can act on; only `network` changes what the user is told, the rest share one body.
 
@@ -121,6 +123,10 @@ Why the repositories are the way they are. `UserDefaults` keys and file names be
 - `StoreRepositoryProtocol.refresh()` — resolves what this install owns and what the product costs, in one pass.
 - `StoreRepositoryProtocol.restore()` — syncs with the App Store account and re-reads the entitlement. The only path that works with no account of ours on a new device — an App Review requirement for a non-consumable, not a convenience.
 - `StoreRepositoryProtocol.entitlementUpdates()` — entitlement changes nobody asked for: an approved Ask to Buy, a purchase on another device, a refund, leaving a Family Sharing group.
+
+## EntitlementUpdate.swift
+
+- `EntitlementUpdate` — what `entitlementUpdates()` reports: a change of the entitlement, or the approval of a purchase this install was told to wait for. The second implies Pro and is a sale; the first is not, whichever way it goes.
 
 ## StubStoreRepository.swift
 
@@ -138,6 +144,7 @@ The arguments below are a contract with the Maestro flows; renaming one silently
 - `StubStoreRepository.refresh()` — `missing` is a verified free (the identifier is our configuration, not the user's entitlement) but leaves the screen with no price, which is the point of being able to seed it.
 - `StubStoreRepository.entitlementUpdates()` — the scripted changes in the order their seconds put them, or nothing. Both offsets count from launch, not from each other: `-seedStoreGrantAfter 2 -seedStoreRevokeAfter 5` is Pro at two seconds, gone at five. Ties resolve to the order the arguments are read (grant, then revoke): `sort` is not documented as stable, so the offset index is part of the key.
 - `StubStoreRepository.entitlementUpdates()` — `Task.isCancelled` — `try?` swallows the cancellation the sleep throws, so without the check the whole schedule would fire back-to-back on teardown.
+- `StubStoreRepository.entitlementUpdates()` — under `-seedStoreOutcome pending` the grant arrives as `.pendingPurchaseApproved`, the way the real store reports an approval this install asked for; otherwise as a plain change.
 
 ## SunnahRepository.swift
 

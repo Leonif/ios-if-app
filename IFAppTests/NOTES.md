@@ -49,6 +49,7 @@ Codes used below: T1' is the paywall spec's automatic-offer trigger and S1-S6 th
 
 - `EndFastMiddlewareTests` — each correction-sheet intent starts exactly one thunk of its own type, with the tap's payload carried over unchanged, and sends no action: the fact comes from the thunk, which reads the clock.
 - `EndFastMiddlewareTests.testFactsRunNothing` — the facts the thunks send come back through the same middleware; one that started a thunk again would loop.
+- `EndFastMiddlewareTests.testKeepAndCloseTapsCloseTheSheet` — the two closing intents need no clock and no thunk: each sends `.closed` and nothing else, so the sheet empties exactly as it did when the view sent `.closed` itself.
 
 ## FastHistoryRepositoryTests.swift
 
@@ -87,7 +88,7 @@ Codes used below: T1' is the paywall spec's automatic-offer trigger and S1-S6 th
 
 ## IntentAnalyticsTests.swift
 
-- `IntentAnalyticsTests.testTapIntentsLogNothing` — a tap intent is not a funnel step: the attempt it starts reports itself (`purchase_started`, `history_exported` on a share that went through, `fast_started` off the timer's `.started`). An event on the tap as well would count every attempt twice.
+- `IntentAnalyticsTests.testTapIntentsLogNothing` — run on the default (idle) state, so the result screen's three buttons are silent here too; their exception is pinned in `TimerScreenAnalyticsTests`. A tap intent is not a funnel step: the attempt it starts reports itself (`purchase_started`, `history_exported` on a share that went through, `fast_started` off the timer's `.started`). An event on the tap as well would count every attempt twice.
 - `IntentAnalyticsTests.testReadTheOriginalLogsOnce` — the one intent that is also an event: carrying the URL must not change how many times it is counted.
 
 ## MealMiddlewareTests.swift
@@ -150,6 +151,13 @@ Codes used below: T1' is the paywall spec's automatic-offer trigger and S1-S6 th
 - `ProReducerTests.testAnOwnerHasNoPendingOffer` — edge 10: an owner is never shown any automatic trigger.
 - `ProReducerTests.testAnAttemptInFlightSuppressesTheOffer` — an Ask to Buy still out with whoever approves it is an attempt in flight; the automatic offer does not interrupt it to sell the same thing again.
 
+## PurchaseFlowAnalyticsTests.swift
+
+- `PurchaseFlowAnalyticsTests` — `purchase_completed` is the count the sales report is reconciled against. A deferred purchase produces two events, the wait and the approval, and only the second may count as the sale.
+- `PurchaseFlowAnalyticsTests.testAnApprovedPendingPurchaseCompletesAsDeferred` — the whole sequence a deferred purchase produces: the wait is still reported as `purchase_failed`, the approval as one `purchase_completed` with `flow=deferred`, and `entitlementChanged(.pro)` in between adds nothing.
+- `PurchaseFlowAnalyticsTests.testAnEntitlementArrivingFromElsewhereIsNotAPurchase` — the other half: a purchase on another device, a returned refund or the store's launch answer moves the entitlement and is not a sale here. Counted, it would double the device that sold it.
+- `PurchaseFlowAnalyticsTests.testFlowVocabularyIsFixed` — the raw values are a GA4 dimension's vocabulary; a rename compiles silently and splits the series.
+
 ## ResumeFastTests.swift
 
 - `ResumeFastTests` — undoing "End fast" from the result screen must restore the goal this fast was pinned to, not the plan as it stands now. Reusing `StartFastThunk` would compile and quietly re-pin it, so the fixture seeds a plan that disagrees with the pinned goal.
@@ -190,7 +198,24 @@ Codes used below: T1' is the paywall spec's automatic-offer trigger and S1-S6 th
 ## TimerMiddlewareTests.swift
 
 - `TimerMiddlewareTests` — each timer intent starts exactly one thunk of its own type and sends no action: the thunk is where the fact comes from, so an action sent here as well would reach the reducer and analytics twice.
-- `TimerMiddlewareTests.testOtherTimerActionsRunNothing` — the facts the thunks send come back through the same middleware; one that started a thunk again would loop.
+- `TimerMiddlewareTests.testOtherTimerActionsRunNothing` — the facts the thunks send come back through the same middleware; one that started a thunk again would loop. `appBecameActive` is in the list on purpose: it fires on a pop from History, and a screen-state read hung off it would count that as an arrival.
+- `TimerMiddlewareTests.testColdStartOnTheResultScreenReportsItRestored` — the one place a restored result screen is announced; without it `fast_result_shown` exists only for endings made in this session.
+
+## TimerScreenAnalyticsTests.swift
+
+- `TimerScreenAnalyticsTests` — the timer screen's events (`eating_window_ended`, `sheet_shown`, `sheet_result`, `fast_result_shown`, `fast_result_action`, `home_viewed`) are pinned by their values, not just their names: each is read in GA4 as a breakdown, and a value that changes compiles in silence.
+- `TimerScreenAnalyticsTests.testClosingTheSheetAfterAnExitIsNotASecondResult` — `.closed` and the `…Closed` actions follow every exit; logging them would count each exit twice.
+- `TimerScreenAnalyticsTests.testTheResetConfirmationReportsConfirmOnlyOverARunningFast` — the same `resetTapped` is the reset confirmation's confirm over a running fast and the result screen's Skip over a stopped one; the state at the tap is the only thing telling them apart.
+- `TimerScreenAnalyticsTests.testEndingAFastShowsTheResultLast` / `testReadingTheScreenStateTakesItFromTheClock` — run the real thunks against the real clock with timestamps relative to it, so the fixture is far from any boundary.
+
+## SettingsAnalyticsTests.swift
+
+- `SettingsAnalyticsTests` — the events of the settings and system surfaces: the Sunnah schedule changing or going off, the privacy link, the restore attempt, the notification ask and the two Pro notices. Each test feeds `AnalyticsMiddleware` the post-reduce state a real store would hand it, because the middleware reads its edges off its own previous-state snapshots.
+- `SettingsAnalyticsTests.testMovingTheReminderHourIsSilent` — the hour wheel writes on every detent; a mode event on it would count one adjustment as a dozen changes.
+- `SettingsAnalyticsTests.testAFailedRestoreStaysAPurchaseFailure` — `restoreFailed` keeps its old home in `purchase_failed`; a second event for it would count every failed restore twice.
+- `SettingsAnalyticsTests.testTheAskReportsTheShowBeforeAskingAndTheAnswerAfter` — the show is dispatched before the system dialog, the answer after it, and both carry the same `source`.
+- `SettingsAnalyticsTests.testNoDialogMeansNoShow` — a permission already decided is not asked again, so it reports no show.
+- `SettingsAnalyticsTests.testANoticeOverAnotherIsNotASecondShow` — a notice that replaces one already up swaps the text of the same sheet; it is not a second appearance.
 
 ## SourceAnalyticsTests.swift
 

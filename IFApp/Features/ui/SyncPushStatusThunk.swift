@@ -20,16 +20,18 @@ struct SyncPushStatusThunk: Thunk {
     }
 
     @discardableResult
-    static func requestIfUndetermined(notifications: NotificationSchedulerProtocol,
+    static func requestIfUndetermined(source: PushPromptSource,
+                                      notifications: NotificationSchedulerProtocol,
                                       dispatch: @escaping (Action) -> Void) async -> Bool {
         guard !promptSuppressed else { return false }
         guard await notifications.authorizationStatus() == .notDetermined else { return false }
 
+        dispatch(AppLifecycleAction.pushPromptShown(source: source))
         await notifications.requestAuthorization()
 
         let status = await notifications.authorizationStatus()
         dispatch(AppLifecycleAction.pushStatusRead(label: label(for: status)))
-        dispatch(AppLifecycleAction.pushAuthorizationResolved)
+        dispatch(AppLifecycleAction.pushAuthorizationResolved(source: source, status: status))
         return true
     }
 

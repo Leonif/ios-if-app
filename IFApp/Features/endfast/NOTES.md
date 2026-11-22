@@ -19,6 +19,7 @@ State names S1-S4 are the sheet's four cards from its handoff: S1 the ordinary p
 ## EndFastEntry.swift
 
 - `EndFastEntry` — how the sheet was entered, which decides the picker state drawn. Captured once by `OpenEndFastThunk`, not recomputed from the clock while the sheet is up: the card must not change shape under the user's finger — a fast 15:00 short of its goal stays `nearGoal` while the minute rolls over. It also keeps the clock out of the reducer (invariant 1): every branch is decided from an injected payload.
+- `EndFastEntry.analyticsValue` — the entry as a fixed ASCII code for `sheet_shown.entry`, without the payload: minutes and seconds are not a dimension.
 - `EndFastEntry.ordinary` — S1: the goal is still far off, or passed recently enough that there is nothing extra to say.
 - `EndFastEntry.nearGoal` — S2: whole minutes left to the goal, 1...15.
 - `EndFastEntry.overtime` — S3: entered past the neutral-copy threshold — the person forgot to stop and came to correct rather than to confirm.
@@ -33,7 +34,8 @@ State names S1-S4 are the sheet's four cards from its handoff: S1 the ordinary p
 - `EndFastAction.opened` — everything the four states branch on arrives at once, resolved against a single reading of the clock.
 - `EndFastAction.refused(conflict:unavoidable:)` — carries the record itself so the reason can name it: a refusal that does not say what is in the way is the silent "no" this state exists to replace.
 - `EndFastAction.refusalWithdrawn` — "Pick another time": back to the picker with the previous choice intact.
-- `EndFastAction.closed` — the sheet closed without ending the fast: the scrim, or `Keep this fast`.
+- `EndFastAction.closed` — the sheet is emptied: sent by `ConfirmEndFastThunk` after the ending, by `EndFastMiddleware` for the two closing intents, and by the timer screen on the way to History from a refusal.
+- `EndFastAction.keepFastTapped` / `.closeTapped` — intents: "Keep this fast", and the cross or the scrim. Kept apart only for `sheet_result`.
 - `EndFastAction` — `openTapped`, `chipTapped`, `stepTapped(minutes:)`, `confirmTapped` — intents: the taps on "End fast" and inside the sheet, with the tap's own payload and no clock. `EndFastMiddleware` turns each into its thunk, which reads the clock and sends the facts above. Analytics stays silent on them.
 
 ## EndFastReducer.swift
@@ -87,3 +89,4 @@ State names S1-S4 are the sheet's four cards from its handoff: S1 the ordinary p
 - `ConfirmEndFastThunk.execute(state:dispatch:)` — unavoidable — if even the shortest allowed fast (ending the instant it is old enough) still overlaps, the clash is on the start and no end could clear it; the refusal is told so it can drop "pick another time".
 - `ConfirmEndFastThunk.execute(state:dispatch:)` — `qualifies` is analytics-only (`fast_stopped.completed`) and gates nothing. Computed from the confirmed end, not the tap, so a fast abandoned before its goal does not read as taken.
 - `ConfirmEndFastThunk.execute(state:dispatch:)` — the one-time offer (T1' in `Features/pro/NOTES.md`) is armed here: the fast that just ended is the only thing that can arm it, and this is the last point where its elapsed time and the goal it ran to are both at hand. Arming is not showing: the moment comes once the user has left the complete state through the eating window, and anything in between (a rollback, a Reset, a review prompt, the session ending) cancels or suppresses it without costing the show.
+- `ConfirmEndFastThunk.execute(state:dispatch:)` — `resultShown(restored: false)` goes last, after the ending, the closing and the arming: the event it carries describes the screen the person now looks at.

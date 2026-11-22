@@ -19,6 +19,8 @@ final class EndFastMiddleware: Middleware {
             dispatch(EndFastStepThunk(minutes: minutes))
         case EndFastAction.confirmTapped:
             dispatch(ConfirmEndFastThunk())
+        case EndFastAction.keepFastTapped, EndFastAction.closeTapped:
+            dispatch(EndFastAction.closed)
         default:
             break
         }

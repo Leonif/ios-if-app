@@ -56,4 +56,15 @@ final class EndFastMiddlewareTests: XCTestCase {
             XCTAssertTrue(box.actions.isEmpty, "\(action)")
         }
     }
+
+    func testKeepAndCloseTapsCloseTheSheet() {
+        for intent in [EndFastAction.keepFastTapped, EndFastAction.closeTapped] {
+            let box = handled(intent)
+            XCTAssertTrue(box.thunks.isEmpty, "\(intent)")
+            guard case .closed? = box.actions.first as? EndFastAction else {
+                return XCTFail("\(intent)")
+            }
+            XCTAssertEqual(box.actions.count, 1)
+        }
+    }
 }
