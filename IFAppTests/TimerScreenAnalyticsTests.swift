@@ -31,6 +31,16 @@ final class TimerScreenAnalyticsTests: XCTestCase {
         return tracker
     }
 
+    private func closingTheWindow(_ reasons: [EatingEndReason], wasOpen: Bool = true) -> TrackerSpy {
+        let tracker = TrackerSpy()
+        let middleware = AnalyticsMiddleware(tracker: tracker)
+        middleware.handle(action: TimerAction.startFastTapped, state: wasOpen ? eating : AppState(), dispatch: noDispatch)
+        for reason in reasons {
+            middleware.handle(action: TimerAction.eatingEnded(reason: reason), state: AppState(), dispatch: noDispatch)
+        }
+        return tracker
+    }
+
     private func result(elapsedHours: Double) -> AppState {
         var state = AppState()
         state.timerState.goalHours = 16
@@ -56,10 +66,21 @@ final class TimerScreenAnalyticsTests: XCTestCase {
     // MARK: - eating_window_ended
 
     func testEachWayTheWindowEndsReportsItself() {
-        let tracker = logged([TimerAction.eatingEnded(reason: .confirmed),
-                              TimerAction.eatingEnded(reason: .skipped),
-                              TimerAction.eatingEnded(reason: .lapsed)])
-        XCTAssertEqual(tracker.values("how", of: "eating_window_ended"), ["confirmed", "skipped", "lapsed"])
+        for reason in ["confirmed", "skipped", "lapsed"] {
+            let tracker = closingTheWindow([EatingEndReason(rawValue: reason)!])
+            XCTAssertEqual(tracker.values("how", of: "eating_window_ended"), [reason])
+        }
+    }
+
+    func testTheLapseRepeatedByTheScreenIsOneEvent() {
+        let tracker = closingTheWindow([.lapsed, .lapsed])
+        XCTAssertEqual(tracker.values("how", of: "eating_window_ended"), ["lapsed"])
+    }
+
+    func testEndingAWindowThatIsNotOpenIsSilent() {
+        let tracker = closingTheWindow([.lapsed, .skipped, .confirmed], wasOpen: false)
+        XCTAssertTrue(tracker.named("eating_window_ended").isEmpty)
+        XCTAssertTrue(tracker.named("sheet_result").isEmpty)
     }
 
     // MARK: - sheet_shown
@@ -130,13 +151,14 @@ final class TimerScreenAnalyticsTests: XCTestCase {
     }
 
     func testTheEndEatingConfirmationReportsConfirmAndCancel() {
-        let tracker = logged([TimerAction.eatingEnded(reason: .confirmed), UIAction.endEatingConfirmDismissed])
+        let tracker = closingTheWindow([.confirmed])
+        tracker.events += logged([UIAction.endEatingConfirmDismissed]).events
         XCTAssertEqual(Set(tracker.values("sheet", of: "sheet_result")), ["end_eating_confirm"])
         XCTAssertEqual(tracker.values("result", of: "sheet_result"), ["confirm", "cancel"])
     }
 
     func testOnlyTheConfirmedEndingClosesTheConfirmation() {
-        let tracker = logged([TimerAction.eatingEnded(reason: .skipped), TimerAction.eatingEnded(reason: .lapsed)])
+        let tracker = closingTheWindow([.skipped, .lapsed])
         XCTAssertTrue(tracker.named("sheet_result").isEmpty)
     }
 

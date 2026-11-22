@@ -12,6 +12,7 @@ final class AnalyticsMiddleware: Middleware {
     private var reportedEntitlement: Entitlement?
     private var previousPro: ProState?
     private var previousSunnah: SunnahState?
+    private var previousEating: Bool?
     private var armingAwaitingAnswer = false
 
     init(tracker: AnalyticsTrackerProtocol = container.inject()) {
@@ -26,6 +27,7 @@ final class AnalyticsMiddleware: Middleware {
             if let app {
                 previousPro = app.proState
                 previousSunnah = app.sunnahState
+                previousEating = app.timerState.isEating
             }
         }
         switch action {
@@ -288,6 +290,7 @@ final class AnalyticsMiddleware: Middleware {
         case .eatingStarted:
             tracker.log(.eatingWindowStarted)
         case let .eatingEnded(reason):
+            guard previousEating == true else { break }
             tracker.log(.eatingWindowEnded(how: reason.rawValue))
             if reason == .confirmed { logSheetResult(.endEatingConfirm, .confirm) }
         case .startFastTapped, .resumeTapped, .resetTapped, .startEatingTapped,
