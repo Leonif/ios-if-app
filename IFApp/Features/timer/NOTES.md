@@ -107,6 +107,7 @@ Why the timer feature's code is the way it is. Read the section of a file before
 
 ## EatingWindowCard.swift
 
+- `EatingWindowCard.diameter` / `EatingOverCard.diameter` — the wide layout's disk is 248 with 44pt numerals (handoff); the defaults keep the phone's 232/42.
 - `EatingWindowCard` — no ring, no phases: the window is a calm pause between fasts. `remaining` is seconds until the window closes; `closesAt` is the hour eating has to end by. The countdown answers "how long left", the caption "until when" — the question people plan a meal around.
 - `EatingOverCard` — the same card counting UP since the window closed (`sinceClose`, seconds): that time already belongs to the next fast once the user continues.
 - `WindowCard.overlineText` — the live dot is inline content of the label, not a sibling: it mirrors to the right of the text in Arabic with no left/right rule, stays on the first line box when the label wraps instead of centring on the block, and is sized by the label font so it grows with Dynamic Type. The spacer is `Text(verbatim:)`: a plain `Text(" ")` is a localisable literal and becomes a one-space catalog key with ten empty locales nobody can fill or retire.
@@ -138,6 +139,7 @@ Why the timer feature's code is the way it is. Read the section of a file before
 
 ## HistoryLink.swift
 
+- `HistoryLink.body` — chevron hidden when `historyIsBeside`, as on `StreakBadge`.
 - `HistoryLink` — the chevron is the whole navigation affordance.
 - `HistoryLink` target — glyph-sized on purpose: both rows sit in a footer card right above other controls, and an invisible hot area under a neighbouring control lets a tap a few points low land on the other row.
 
@@ -188,6 +190,7 @@ Why the timer feature's code is the way it is. Read the section of a file before
 
 ## RingCenter.swift
 
+- `RingCenterActive.numerals` / `RingCenterGoalReached.numerals` — the numeral fonts follow the ring: the wide layout's smaller ring passes smaller numerals; the defaults are the phone's.
 - `RingCenterActive.elapsedNumerals` — big H:MM and dimmed :SS in one baseline-aligned run, so the readout scales as a unit (`minimumScaleFactor`) and never touches the ring on narrow devices or at two-digit hours.
 - `RingCenterActive.body` — overline tracking — `.overlineTracking(1.9)` is ~.16em at 12pt (LTR only).
 - `overtimeLabel(_:)` — M:SS under an hour, H:MM past one.
@@ -201,6 +204,7 @@ Why the timer feature's code is the way it is. Read the section of a file before
 
 ## StreakBadge.swift
 
+- `StreakBadge.body` — chevron hidden when `historyIsBeside`: History is already on screen in the wide layout, the badge focuses it rather than opening it.
 - `StreakBadge` — doubles as the way into history: the badge is the streak compressed, the history screen the same streak unfolded. Tapping "12 days" answers "twelve days of what?", so the app needs no history tab and stays single-screen. The ring fills toward the next milestone (3/7/14/30/60); the chevron is the only navigation hint a pill this small can carry.
 - `StreakBadge` — no unit word beside the number — pluralising a 12.5pt word across ten locales (six categories in Arabic, four in Polish) is not worth one word; it lives where there is room: the summary card and the VoiceOver label.
 - `StreakBadge` — three states, none carrying a word — a word turns the pill from "my number" into a screen name and costs width the header does not have: the text budget on the rung that still carries the Pro capsule is 72.0pt at base size, and the shortest two-word streak candidate runs 78pt in all ten locales. A just-broken run keeps its number, drained of accent; a pill with nothing to count carries the history glyph. The glyph is a fixed 17pt box Dynamic Type never grows, so the state costs the same in every locale and size.
@@ -240,12 +244,14 @@ Why the timer feature's code is the way it is. Read the section of a file before
 
 ## EndEatingConfirmSheet.swift
 
+- `EndEatingConfirmSheet.column` — set in the wide layout: the card floats in the timer column (`View.floatingColumnCard` / `View.columnPlacement`) under the window-wide scrim, 28pt off the window bottom with all corners 28, like Reset (owner, 27.11.2026: a card centred on the seam of the two columns, with square bottom corners, was rejected). Nil on a phone, where nothing changes.
 - `EndEatingConfirmSheet` — a bottom sheet, like `ResetConfirmSheet`, because on iOS 26 `.confirmationDialog` renders as a popover that hides the `.cancel` button. It exists because the footer button sits right under "Start fast", where a short label reads as "close this screen", and ending the window also drops its closing push — a mis-tap costs the one reminder the window was there to deliver.
 - `EndEatingConfirmSheet.body` — same structure as `ResetConfirmSheet`: the stack always exists, only its children come and go.
 - `EndEatingConfirmSheet.sheet(bottomInset:)` — "Keep open" button — last on purpose: the finger that just tapped the footer sits low, and a second tap from it must land on the safe action.
 
 ## EndFastSheet.swift
 
+- `EndFastSheet.column` — set in the wide layout: the card floats in the timer column (`View.floatingColumnCard` / `View.columnPlacement`) under the window-wide scrim, 28pt off the window bottom with all corners 28, like Reset (owner, 27.11.2026: a card centred on the seam of the two columns, with square bottom corners, was rejected). Nil on a phone, where nothing changes.
 - `EndFastSheet` — four mutually exclusive cards, one component. Mode A of the consequence genre: not in a ScrollView, with 583pt to live in on an iPhone SE 3, so every new line REPLACES an existing one: the near-goal line takes the hint's slot, the refusal takes the whole card. Two non-stylistic rules across all states:
   - no fixed heights on text — every block is a `minHeight` with slack; an English-measured box overflows in German and looks like overlap, not a clip;
   - no `minimumScaleFactor` — at xxLarge a label wider than ~153pt renders below base size under a 0.7 floor; text wraps and the block grows.
@@ -261,6 +267,7 @@ Why the timer feature's code is the way it is. Read the section of a file before
 
 ## LastMealPickerSheet.swift
 
+- `LastMealPickerSheet.column` — set in the wide layout: the card floats in the timer column (`View.floatingColumnCard` / `View.columnPlacement`) under the window-wide scrim, 28pt off the window bottom with all corners 28, like Reset (owner, 27.11.2026: a card centred on the seam of the two columns, with square bottom corners, was rejected). Nil on a phone, where nothing changes.
 - `LastMealPickerSheet` — the key flow: back-dating a fast; two thirds of everyone who starts a fast comes through here. The question answered is "how long ago", so that is the control: one ribbon over the whole domain, four presets for common answers, and the clock time demoted to what follows from the choice. No date control: the day is a consequence, not an input. The readout sits *above* the ribbon: a finger on the ribbon covers the bottom third of the sheet, exactly when the value matters.
 - `LastMealPickerSheet.body` — the card is capped by `contentWidth()` after its side padding, so it keeps that padding on a phone and stops at `ContentLayout.maxWidth` on a wider window.
 - `LastMealPickerSheet.nowMinuteOfDay` — injected by the flow: the ribbon's midnight rules need it, and the reducer must never read a clock.
@@ -277,6 +284,7 @@ Why the timer feature's code is the way it is. Read the section of a file before
 
 ## PlanEditorSheet.swift
 
+- `PlanEditorSheet.column` — set in the wide layout: the card floats in the timer column (`View.floatingColumnCard` / `View.columnPlacement`) under the window-wide scrim, 28pt off the window bottom with all corners 28, like Reset (owner, 27.11.2026: a card centred on the seam of the two columns, with square bottom corners, was rejected). Nil on a phone, where nothing changes.
 - `PlanEditorSheet` — top-anchored overlay card with a dimmed backdrop (tap-out closes). No eating-window clock hours on the card: the app runs on anchors, so clock hours here would be invented; duration is the only true value and is stated once, in the value line. Custom is its own row under the control, not a fifth segment: a segmented control promises immediate choice, and a segment that opens a sales screen breaks that promise half a centimetre under "Tap to change".
 - `PlanEditorSheet.body` — the card is capped by `contentWidth()` after its side padding, so it keeps that padding on a phone and stops at `ContentLayout.maxWidth` on a wider window.
 - `PlanEditorSheet` — Pro gating — without Pro the picker still opens and turns; only confirming is locked, and confirming opens the offer: a decision to buy should not be made from a description.
@@ -296,6 +304,7 @@ Why the timer feature's code is the way it is. Read the section of a file before
 
 ## ResetConfirmSheet.swift
 
+- `ResetConfirmSheet.column` — set in the wide layout: the card floats in the timer column (`View.floatingColumnCard`) under a window-wide scrim instead of rising as a bottom sheet. Nil on a phone, where nothing changes.
 - `ResetConfirmSheet` — replaces `.confirmationDialog`, which on iOS 26 renders as a popover hiding `.cancel` and leaving only the destructive action. Two explicit actions: confirm the reset, or keep fasting.
 - `ResetConfirmSheet.body` — the stack always exists and only its children come and go: inserting the stack hands SwiftUI's default opacity transition to everything inside, and the fade swallows the sheet's travel. Separate `if`s so scrim and sheet insert independently, each on its own transition. The real bottom inset is read so the card lifts consistently: on home-indicator devices the inset is the gap, on home-button ones (inset 0) a fixed minimum keeps the button off the edge (`max(22, 40 - bottomInset)` keeps the total ~40pt). Full opacity during travel: a solid thing that was waiting below the edge, not one materialising mid-flight. `.allowsHitTesting(isOpen)`: the GeometryReader fills the overlay even when closed and would swallow taps meant for the timer.
 - `ResetConfirmSheet.sheet(bottomInset:)` — confirm button — destructive, and unlike `DeleteFastSheet` it gets no slab of its own colour: in a confirmation sheet the fill belongs to the safe action, so this one is red and plain. Identifiers follow actions, not styles — `reset.confirm` stays on the reset.
@@ -303,6 +312,7 @@ Why the timer feature's code is the way it is. Read the section of a file before
 
 ## StreakMilestoneSheet.swift
 
+- `StreakMilestoneSheet.column` — set in the wide layout: the card floats in the timer column (`View.floatingColumnCard` / `View.columnPlacement`) under the window-wide scrim, 28pt off the window bottom with all corners 28, like Reset (owner, 27.11.2026: a card centred on the seam of the two columns, with square bottom corners, was rejected). Nil on a phone, where nothing changes.
 - `StreakMilestoneSheet` — "N days in a row" at 3/7/14/30, once per threshold after the goal moment settles; calm editorial, one close button.
 - `StreakMilestoneSheet.body` — same overlay mechanics as `ResetConfirmSheet` (always-present stack, independent scrim/sheet transitions, real bottom inset with a home-button minimum, full opacity in travel, hit testing only while open).
 
@@ -350,3 +360,8 @@ Why the timer feature's code is the way it is. Read the section of a file before
 - `StartFastThunk.execute` — plan check (edge 9, second half) — a custom length no longer paid for cannot be started, but cannot be dropped silently either: someone who set seventeen hours would otherwise get sixteen with nothing said. The fast already running when the right went away was left alone; this is the next one.
 - `StartFastThunk.execute` — `.started` goal — the plan as it stands *now* becomes the fast's goal and stops moving.
 - `StartFastThunk.execute` — permission ask — `SyncPushStatusThunk.requestIfUndetermined`, shared with the Sunnah opt-in so both roads write `push_status` the same way.
+
+## CompletePhaseStrip.swift
+
+- `CompletePhaseStrip` — the result state in the wide layout: a strip of the five phases instead of the ring, which does not fit above the result card at 669pt (owner, 27.11.2026). Labels are styled as `PhaseTimeline`'s (Hanken 10.5, one line, scaling to 0.7) because the longest label, ar «الالتهام الذاتي», already fits that width there; the frames in the handoff show 12.5 only as a guide. Numerals stay `H:MM` as on the phone's complete ring, not the mock's `H:MM:SS`.
+- `CompletePhaseStrip.body` — numerals pinned LTR like every timer number; the strip itself mirrors in ar, as the phase timeline does.

@@ -6,6 +6,7 @@
 import SwiftUI
 
 struct StreakBadge: View {
+    @Environment(\.historyIsBeside) private var historyIsBeside
     let display: StreakDisplay
     let theme: ThemeTokens
     let onTap: () -> Void
@@ -56,9 +57,11 @@ struct StreakBadge: View {
                         .frame(width: 17, height: 17)
                         .padding(.leading, 4)
                 }
-                Image(systemName: "chevron.forward")
-                    .font(.system(size: 9, weight: .semibold))
-                    .foregroundColor(theme.mut)
+                if !historyIsBeside {
+                    Image(systemName: "chevron.forward")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundColor(theme.mut)
+                }
             }
             .lineLimit(1)
             .fixedSize(horizontal: true, vertical: false)

@@ -5,11 +5,6 @@
 
 import SwiftUI
 
-private func hourMinute(_ elapsed: TimeInterval) -> String {
-    let total = max(0, Int(elapsed))
-    return String(format: "%d:%02d", total / 3600, (total / 60) % 60)
-}
-
 private func secondsSuffix(_ elapsed: TimeInterval) -> String {
     String(format: ":%02d", max(0, Int(elapsed)) % 60)
 }
@@ -36,13 +31,15 @@ struct RingCenterActive: View {
     let elapsed: TimeInterval
     let phase: Phase
     let theme: ThemeTokens
+    var numerals: Font = Typography.timerNumerals
+    var seconds: Font = Typography.timerSeconds
 
     private var elapsedNumerals: AttributedString {
-        var hm = AttributedString(hourMinute(elapsed))
-        hm.font = Typography.timerNumerals
+        var hm = AttributedString(elapsed.clockNumerals)
+        hm.font = numerals
         hm.foregroundColor = theme.ink
         var ss = AttributedString(secondsSuffix(elapsed))
-        ss.font = Typography.timerSeconds
+        ss.font = seconds
         ss.foregroundColor = theme.mut
         return hm + ss
     }
@@ -75,11 +72,6 @@ struct RingCenterActive: View {
     }
 }
 
-private func goalHourMinute(_ goalSeconds: TimeInterval) -> String {
-    let total = max(0, Int(goalSeconds))
-    return String(format: "%d:%02d", total / 3600, (total / 60) % 60)
-}
-
 private func overtimeLabel(_ over: TimeInterval) -> String {
     let total = max(0, Int(over))
     return total < 3600
@@ -91,13 +83,15 @@ struct RingCenterGoalReached: View {
     let elapsed: TimeInterval
     let goalSeconds: TimeInterval
     let theme: ThemeTokens
+    var numerals: Font = Typography.timerNumerals
+    var seconds: Font = Typography.timerSeconds
 
     private var elapsedNumerals: AttributedString {
-        var hm = AttributedString(hourMinute(elapsed))
-        hm.font = Typography.timerNumerals
+        var hm = AttributedString(elapsed.clockNumerals)
+        hm.font = numerals
         hm.foregroundColor = theme.ink
         var ss = AttributedString(secondsSuffix(elapsed))
-        ss.font = Typography.timerSeconds
+        ss.font = seconds
         ss.foregroundColor = theme.mut
         return hm + ss
     }
@@ -115,7 +109,7 @@ struct RingCenterGoalReached: View {
                 .minimumScaleFactor(0.6)
                 .frame(maxWidth: 200)
 
-            Text(strings.Timer.goalOvertime(goalHourMinute(goalSeconds), overtimeLabel(max(0, elapsed - goalSeconds))))
+            Text(strings.Timer.goalOvertime(goalSeconds.clockNumerals, overtimeLabel(max(0, elapsed - goalSeconds))))
                 .font(.hanken(12.5, .bold))
                 .monospacedDigit()
                 .foregroundColor(theme.deep)
@@ -152,7 +146,7 @@ struct RingCenterComplete: View {
                 .overlineTracking(1.9)
                 .foregroundColor(theme.mut)
 
-            Text(hourMinute(elapsed))
+            Text(elapsed.clockNumerals)
                 .font(Typography.completeNumerals)
                 .monospacedDigit()
                 .foregroundColor(theme.ink)

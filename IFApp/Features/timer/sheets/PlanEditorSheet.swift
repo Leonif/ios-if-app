@@ -13,24 +13,42 @@ struct PlanEditorSheet: View {
     let onDone: (Int) -> Void
     let onClose: () -> Void
     let onSunnah: () -> Void
+    var column: ColumnFrame?
 
     @State private var pickerOpen = false
 
     @State private var draftHours: Int?
 
     var body: some View {
-        ZStack(alignment: .top) {
-            Color(.sRGB, red: 24/255, green: 20/255, blue: 14/255, opacity: 0.22)
-                .ignoresSafeArea()
-                .onTapGesture(perform: onClose)
+        if let column {
+            GeometryReader { proxy in
+                ZStack(alignment: .bottomLeading) {
+                    theme.columnScrim
+                        .ignoresSafeArea()
+                        .onTapGesture(perform: onClose)
 
-            card
-                .padding(.horizontal, 18)
-                .contentWidth()
-                .padding(.top, 70)
+                    card
+                        .columnPlacement(column, bottomInset: proxy.safeAreaInsets.bottom)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .transition(.opacity)
+        } else {
+            ZStack(alignment: .top) {
+                Color(.sRGB, red: 24/255, green: 20/255, blue: 14/255, opacity: 0.22)
+                    .ignoresSafeArea()
+                    .onTapGesture(perform: onClose)
+
+                card
+                    .padding(.horizontal, 18)
+                    .contentWidth()
+                    .padding(.top, 70)
+            }
+            .transition(.opacity)
         }
-        .transition(.opacity)
     }
+
+    private var cardRadius: CGFloat { column == nil ? 22 : ContentLayout.sheetCornerRadius }
 
     private var shown: Plan { draftHours.map(Plan.init(hours:)) ?? plan }
 
@@ -90,7 +108,7 @@ struct PlanEditorSheet: View {
         }
         .padding(18)
         .background(
-            RoundedRectangle(cornerRadius: 22)
+            RoundedRectangle(cornerRadius: cardRadius)
                 .fill(theme.sheetBg)
                 .shadow(color: theme.cardShadow, radius: 30, x: 0, y: 12)
         )

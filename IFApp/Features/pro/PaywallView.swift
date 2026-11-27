@@ -16,17 +16,64 @@ struct PaywallView: View {
     let onRestore: () -> Void
     let onPrivacy: () -> Void
     let onClose: () -> Void
+    var isWide = false
 
     var body: some View {
-        ViewThatFits(in: .vertical) {
-            column(.roomy, scrolls: false)
-            column(.tight, scrolls: false)
-            column(.tight, scrolls: true)
+        if isWide {
+            wideColumn
+        } else {
+            ViewThatFits(in: .vertical) {
+                column(.roomy, scrolls: false)
+                column(.tight, scrolls: false)
+                column(.tight, scrolls: true)
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 16)
+            .padding(.bottom, 22)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .padding(.horizontal, 24)
-        .padding(.top, 16)
-        .padding(.bottom, 22)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private struct Scale {
+        let title: CGFloat
+        let body: CGFloat
+        let bodyLeading: CGFloat
+        let itemGap: CGFloat
+        let itemTitle: CGFloat
+        let itemBody: CGFloat
+        let itemLeading: CGFloat
+        let badge: CGFloat
+        let wedge: CGFloat
+        let button: CGFloat
+        let blockGap: CGFloat
+
+        static let phone = Scale(title: 25, body: 17, bodyLeading: 17 * 0.3, itemGap: 20, itemTitle: 16,
+                                 itemBody: 15, itemLeading: 15 * 0.25, badge: 13, wedge: 17, button: 54, blockGap: 8)
+        static let wide = Scale(title: 28, body: 15, bodyLeading: 3, itemGap: 12, itemTitle: 15,
+                                itemBody: 13.5, itemLeading: 0, badge: 13.5, wedge: 14.5, button: 50, blockGap: 4)
+    }
+
+    private var scale: Scale { isWide ? .wide : .phone }
+
+    private var wideColumn: some View {
+        GeometryReader { geo in
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 0) {
+                    reading(.wideMetrics)
+                    bottomBlock
+                        .padding(.top, 22)
+                }
+                .padding(.bottom, 28)
+                .frame(maxWidth: .infinity, minHeight: geo.size.height, alignment: .center)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .ignoresSafeArea(.container, edges: .vertical)
+        .overlay(alignment: .topTrailing) {
+            closeButton
+                .frame(width: 36, height: 36)
+                .padding(.top, 20)
+        }
     }
 
     private struct Metrics {
@@ -40,6 +87,8 @@ struct PaywallView: View {
                                    titleFloor: 40, bodyFloor: 56)
         static let tight = Metrics(closeGap: 6, listGap: 20, priceGap: 12,
                                    titleFloor: 0, bodyFloor: 0)
+        static let wideMetrics = Metrics(closeGap: 0, listGap: 16, priceGap: 22,
+                                         titleFloor: 0, bodyFloor: 0)
     }
 
     private func column(_ metrics: Metrics, scrolls: Bool) -> some View {
@@ -89,25 +138,31 @@ struct PaywallView: View {
     private var closeRow: some View {
         HStack {
             Spacer()
-            Button(action: onClose) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundColor(isBusy ? theme.faint : theme.sec)
-                    .frame(width: 44, height: 44)
-            }
-            .buttonStyle(.plain)
-            .opacity(isBusy ? 0.5 : 1)
-            .disabled(isBusy)
-            .accessibilityLabel(strings.Pro.close)
-            .accessibilityIdentifier("paywall.close")
+            closeButton
+                .frame(width: 44, height: 44)
         }
         .padding(.trailing, -10)
     }
 
+    private var closeButton: some View {
+        Button(action: onClose) {
+            Image(systemName: "xmark")
+                .font(.system(size: 15, weight: .medium))
+                .foregroundColor(isBusy ? theme.faint : theme.sec)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .opacity(isBusy ? 0.5 : 1)
+        .disabled(isBusy)
+        .accessibilityLabel(strings.Pro.close)
+        .accessibilityIdentifier("paywall.close")
+    }
+
     private func titleSlot(_ metrics: Metrics) -> some View {
         Text(title)
-            .font(.bricolage(25, .semibold))
-            .displayTracking(25, -0.015)
+            .font(.bricolage(scale.title, .semibold))
+            .displayTracking(scale.title, -0.015)
             .foregroundColor(theme.ink)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, minHeight: metrics.titleFloor, alignment: .leading)
@@ -115,8 +170,8 @@ struct PaywallView: View {
 
     private func bodySlot(_ metrics: Metrics) -> some View {
         Text(bodyText)
-            .font(.hanken(17))
-            .lineSpacing(17 * 0.3)
+            .font(.hanken(scale.body))
+            .lineSpacing(scale.bodyLeading)
             .foregroundColor(theme.sec)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, minHeight: metrics.bodyFloor, alignment: .topLeading)
@@ -126,17 +181,17 @@ struct PaywallView: View {
     // MARK: - Benefits
 
     private func benefitList(_ metrics: Metrics) -> some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: scale.itemGap) {
             ForEach(benefits) { benefit in
                 HStack(alignment: .top, spacing: 14) {
                     marker(benefit.dot)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(benefit.title)
-                            .font(.hanken(16, .medium))
+                            .font(.hanken(scale.itemTitle, .medium))
                             .foregroundColor(theme.ink)
                         Text(benefit.body)
-                            .font(.hanken(15))
-                            .lineSpacing(15 * 0.25)
+                            .font(.hanken(scale.itemBody))
+                            .lineSpacing(scale.itemLeading)
                             .foregroundColor(theme.sec)
                     }
                     .fixedSize(horizontal: false, vertical: true)
@@ -169,7 +224,7 @@ struct PaywallView: View {
     // MARK: - Price, wedge, actions
 
     private var bottomBlock: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: scale.blockGap) {
             if isGranted {
                 Text(strings.Pro.proActiveBadge)
                     .font(.hanken(13, .medium))
@@ -186,10 +241,10 @@ struct PaywallView: View {
                         .accessibilityIdentifier("paywall.price")
                 }
                 Text(strings.Pro.oneTimePurchase)
-                    .font(.hanken(13, .medium))
+                    .font(.hanken(scale.badge, isWide ? .semibold : .medium))
                     .foregroundColor(badgeColor)
                 Text(strings.Pro.wedge)
-                    .font(.hanken(17))
+                    .font(.hanken(scale.wedge))
                     .foregroundColor(wedgeColor)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(minHeight: 24, alignment: .leading)
@@ -207,22 +262,22 @@ struct PaywallView: View {
     private var primaryAction: some View {
         switch state {
         case .offer:
-            OfferButton(title: strings.Pro.buy, theme: theme, action: onBuy)
+            OfferButton(title: strings.Pro.buy, theme: theme, height: scale.button, action: onBuy)
                 .accessibilityIdentifier("paywall.buy")
         case .purchasing:
-            OfferButton(title: strings.Pro.confirming, theme: theme, showsSpinner: true, action: {})
+            OfferButton(title: strings.Pro.confirming, theme: theme, height: scale.button, showsSpinner: true, action: {})
                 .disabled(true)
         case .failed:
-            OfferButton(title: strings.Pro.tryAgain, theme: theme, action: onBuy)
+            OfferButton(title: strings.Pro.tryAgain, theme: theme, height: scale.button, action: onBuy)
                 .accessibilityIdentifier("paywall.buy")
         case .awaitingApproval:
-            OfferButton(title: strings.Pro.buy, theme: theme, isDisabled: true, action: {})
+            OfferButton(title: strings.Pro.buy, theme: theme, height: scale.button, isDisabled: true, action: {})
                 .disabled(true)
         case .unverified:
-            OfferButton(title: strings.Pro.restoreFull, theme: theme, action: onRestore)
+            OfferButton(title: strings.Pro.restoreFull, theme: theme, height: scale.button, action: onRestore)
                 .accessibilityIdentifier("paywall.restore")
         case .granted:
-            OfferButton(title: strings.Pro.restoredDone, theme: theme, action: onClose)
+            OfferButton(title: strings.Pro.restoredDone, theme: theme, height: scale.button, action: onClose)
                 .accessibilityIdentifier("paywall.done")
         }
     }
@@ -382,6 +437,7 @@ struct PaywallView: View {
 private struct OfferButton: View {
     let title: String
     let theme: ThemeTokens
+    var height: CGFloat = 54
     var isDisabled: Bool = false
     var showsSpinner: Bool = false
     let action: () -> Void
@@ -396,7 +452,7 @@ private struct OfferButton: View {
             }
             .padding(.horizontal, 26)
             .frame(maxWidth: .infinity)
-            .frame(minHeight: 54)
+            .frame(minHeight: height)
             .background(
                 RoundedRectangle(cornerRadius: 16)
                     .fill(isDisabled ? theme.ringTrack : theme.primaryButtonBg)

@@ -27,12 +27,14 @@ extension TimerFlowView {
         let notice: ProNotice?
         let revocationPending: Bool
         let autoOfferPending: Bool
+        let exportFile: URL?
 
         init(state: AppState) {
             timer = state.timerState
             activePlan = state.activePlan
             streak = state.streak
             hasRecords = !state.historyState.records.isEmpty
+            exportFile = state.historyState.exportFile
             lastFastDuration = state.historyState.latestRecord?.duration
             plan = state.planState.plan
             minutesAgo = state.mealState.minutesAgo

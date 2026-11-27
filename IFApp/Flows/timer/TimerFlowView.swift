@@ -9,7 +9,9 @@ import Redux
 
 struct TimerFlowView: View {
     private let store: Store<AppState>
+    private let wide: WideLayout?
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var props: Props
@@ -17,8 +19,10 @@ struct TimerFlowView: View {
     @State private var sunnahRequestedFromAbout = false
     @State private var showSources = false
     @State private var showHistory = false
-    @State private var historyFocus: UUID?
-    @State private var historySource: HistoryEntrySource = .streakBadge
+    @State private var historyFocus: HistoryFlowView.FocusRequest?
+    @State private var historyExpandedID: UUID?
+    @State private var historyPendingDelete: FastRecord?
+    @State private var historyScrollAnchor: String?
 
     @State private var goalSealScale: CGFloat = 0
     @State private var goalHaloOpacity: Double = 0
@@ -27,24 +31,40 @@ struct TimerFlowView: View {
     @State private var goalMomentPlayed = false
     @State private var returnsFromBackground = false
     @State private var footerHeight: CGFloat = 0
+    @State private var middleHeight: CGFloat = 0
+    @State private var middleRing: CGFloat = 0
+    @State private var timelineHeight: CGFloat = 0
 
-    init(store: Store<AppState>) {
+    init(store: Store<AppState>, wide: WideLayout?) {
         self.store = store
+        self.wide = wide
         _props = State(initialValue: Props(state: store.getCurrentState()))
     }
 
     var body: some View {
         let theme = ThemeTokens.resolve(colorScheme)
-        Group {
-            if props.isRunning || props.isEating {
-                TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                    screen(theme: theme, now: ctx.date)
+        HStack(spacing: wide == nil ? 0 : WideLayout.gap) {
+            Group {
+                if props.isRunning || props.isEating {
+                    TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                        screen(theme: theme, now: ctx.date)
+                    }
+                } else {
+                    screen(theme: theme, now: Date())
                 }
-            } else {
-                screen(theme: theme, now: Date())
+            }
+            .frame(width: wide?.column)
+            .frame(maxWidth: wide == nil ? .infinity : nil, maxHeight: .infinity)
+
+            if let wide {
+                history(.column)
+                    .frame(width: wide.column)
             }
         }
+        .padding(.leading, wide?.leadingPad ?? 0)
+        .padding(.trailing, wide?.trailingPad ?? 0)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .environment(\.historyIsBeside, wide != nil)
         .background(backgroundLayer(theme: theme))
         .overlay {
             overlays(theme: theme)
@@ -52,6 +72,17 @@ struct TimerFlowView: View {
                 .animation(.easeOut(duration: 0.3), value: props.resetConfirmOpen)
                 .animation(.easeOut(duration: 0.3), value: props.endEatingConfirmOpen)
                 .animation(.easeOut(duration: 0.3), value: props.notice != nil)
+                .animation(.easeOut(duration: 0.3), value: historyPendingDelete?.id)
+        }
+        .sheet(isPresented: Binding(
+            get: { props.exportFile != nil },
+            set: { if !$0 { store.dispatch(HistoryAction.exportFinished(shared: false)) } }
+        )) {
+            if let file = props.exportFile {
+                ShareSheet(file: file) { completed in
+                    store.dispatch(HistoryAction.exportFinished(shared: completed))
+                }
+            }
         }
         .sheet(isPresented: $showSunnah) { SunnahFlowView(store: store) }
         .sheet(isPresented: $showSources, onDismiss: openSunnahIfRequested) {
@@ -72,8 +103,19 @@ struct TimerFlowView: View {
             if isEating { scheduleEatingWindowSettled() }
         }
         .navigationDestination(isPresented: $showHistory) {
-            HistoryFlowView(store: store, source: historySource, focusRecordID: historyFocus,
-                            onStartFast: { store.dispatch(TimerAction.startFastTapped) })
+            history(.pushed)
+        }
+        .onChange(of: wide != nil) { _, isWide in
+            guard isWide else { return }
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) { showHistory = false }
+        }
+        .onChange(of: showHistory) { wasShown, isShown in
+            guard wasShown, !isShown, wide == nil else { return }
+            historyExpandedID = nil
+            historyScrollAnchor = nil
+            historyPendingDelete = nil
         }
         .toolbar(.hidden, for: .navigationBar)
         .connect(to: store, mapState: { Props(state: $0) }, onPropsChange: { props = $0 })
@@ -122,11 +164,23 @@ struct TimerFlowView: View {
         let state = props.screenState(at: now)
         let nowMinute = Clock.minuteOfDay(now)
 
+        let isWide = wide != nil
+        let large = WideMetrics.isLarge(dynamicTypeSize)
+        let baseRing: CGFloat = isWide ? (large ? WideMetrics.ringLarge : WideMetrics.ring) : 280
+        let showsStrip = isWide && state == .complete
+
         GeometryReader { proxy in
             let insets = proxy.safeAreaInsets
-            let headerTop: CGFloat = 14
+            let headerTop: CGFloat = isWide ? WideMetrics.headerCenter - 22 : 14
             let headerHeight: CGFloat = 34
             let headerGap: CGFloat = 24
+            let ringInset: CGFloat = state == .eating || state == .eatingOver || showsStrip ? 0 : WideMetrics.ringStroke / 2
+            let contentTop: CGFloat = isWide ? WideMetrics.ringTop - 6 + ringInset : headerTop + headerHeight + headerGap
+            let ring = isWide
+                ? fittedRing(base: baseRing, viewport: proxy.size.height + insets.bottom, contentTop: contentTop)
+                : baseRing
+            let contentSide: CGFloat = isWide ? WideMetrics.contentSide : 24
+            let chromeSide: CGFloat = isWide ? 0 : 24
 
             ScrollView(.vertical, showsIndicators: false) {
                 Group {
@@ -134,14 +188,18 @@ struct TimerFlowView: View {
                         VStack(spacing: 20) {
                             EatingWindowCard(remaining: props.eatingRemaining(at: now),
                                              closesAt: clockTime(props.eatingEndTimestamp),
-                                             theme: theme)
+                                             theme: theme,
+                                             diameter: isWide ? WideMetrics.eatingDisk : 232,
+                                             valueSize: isWide ? WideMetrics.eatingNumerals : 42)
                                 .padding(.vertical, 6)
 
                             EditorialSentence(text: strings.Editorial.windowOpen, theme: theme)
                         }
                     } else if state == .eatingOver {
                         VStack(spacing: 20) {
-                            EatingOverCard(sinceClose: props.eatingOverElapsed(at: now), theme: theme)
+                            EatingOverCard(sinceClose: props.eatingOverElapsed(at: now), theme: theme,
+                                           diameter: isWide ? WideMetrics.eatingDisk : 232,
+                                           valueSize: isWide ? WideMetrics.eatingNumerals : 42)
                                 .padding(.vertical, 6)
 
                             EditorialSentence(text: strings.Editorial.windowClosed, theme: theme)
@@ -155,22 +213,30 @@ struct TimerFlowView: View {
                         }
                     } else {
                         VStack(spacing: 20) {
-                            ZStack {
-                                PhaseRing(progress: progress.fraction, currentPhase: progress.phase,
-                                          isComplete: progress.isComplete, theme: theme,
-                                          diameter: 280,
-                                          sealDiameter: state == .goalReached
-                                              ? GoalMomentView.sealDiameter : 0,
-                                          showsHeadDot: state != .complete)
-                                if state == .goalReached {
-                                    GoalMomentView(sealScale: goalSealScale, haloOpacity: goalHaloOpacity,
-                                                   sweepAngle: goalSweepAngle, sweepOpacity: goalSweepOpacity,
-                                                   theme: theme, diameter: 280)
+                            if showsStrip {
+                                CompletePhaseStrip(elapsed: elapsed, currentPhase: progress.phase,
+                                                   goalReached: progress.isComplete,
+                                                   numeralSize: large
+                                                       ? WideMetrics.stripNumeralsLarge : WideMetrics.stripNumerals,
+                                                   width: WideMetrics.stripWidth, theme: theme)
+                            } else {
+                                ZStack {
+                                    PhaseRing(progress: progress.fraction, currentPhase: progress.phase,
+                                              isComplete: progress.isComplete, theme: theme,
+                                              diameter: ring,
+                                              sealDiameter: state == .goalReached
+                                                  ? GoalMomentView.sealDiameter : 0,
+                                              showsHeadDot: state != .complete)
+                                    if state == .goalReached {
+                                        GoalMomentView(sealScale: goalSealScale, haloOpacity: goalHaloOpacity,
+                                                       sweepAngle: goalSweepAngle, sweepOpacity: goalSweepOpacity,
+                                                       theme: theme, diameter: ring)
+                                    }
+                                    ringCenter(state: state, elapsed: elapsed, progress: progress, theme: theme)
                                 }
-                                ringCenter(state: state, elapsed: elapsed, progress: progress, theme: theme)
+                                .anchorPreference(key: RingAnchorKey.self, value: .bounds) { $0 }
+                                .padding(.vertical, 6)
                             }
-                            .anchorPreference(key: RingAnchorKey.self, value: .bounds) { $0 }
-                            .padding(.vertical, 6)
 
                             EditorialSentence(text: editorial(state: state, progress: progress, elapsed: elapsed),
                                               theme: theme)
@@ -192,18 +258,27 @@ struct TimerFlowView: View {
                                 )
                             }
 
-                            PhaseTimeline(currentPhase: progress.phase,
-                                          currentFill: progress.fraction * 4 - Double(progress.phase.rawValue),
-                                          isComplete: progress.isComplete,
-                                          theme: theme)
-                                .padding(.top, 2)
+                            if !showsStrip {
+                                PhaseTimeline(currentPhase: progress.phase,
+                                              currentFill: progress.fraction * 4 - Double(progress.phase.rawValue),
+                                              isComplete: progress.isComplete,
+                                              theme: theme)
+                                    .padding(.top, 2)
+                                    .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { height in
+                                        timelineHeight = height + 20
+                                    })
+                            }
                         }
                     }
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.horizontal, 24)
+                .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { height in
+                    middleHeight = height
+                    middleRing = ring
+                })
+                .padding(.horizontal, contentSide)
                 .contentWidth()
-                .padding(.top, headerTop + headerHeight + headerGap)
+                .padding(.top, contentTop)
                 .padding(.bottom, 12 + footerHeight)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -220,14 +295,14 @@ struct TimerFlowView: View {
                     onSettings: openSources
                 )
                 .padding(.top, headerTop)
-                .padding(.horizontal, 24)
+                .padding(.horizontal, chromeSide)
                 .contentWidth()
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 footer(state: state, elapsed: elapsed, theme: theme)
-                    .padding(.horizontal, 24)
+                    .padding(.horizontal, chromeSide)
                     .contentWidth()
-                    .padding(.bottom, max(insets.bottom, 32))
+                    .padding(.bottom, isWide ? WideLayout.cardBottom : max(insets.bottom, 32))
                     .frame(maxWidth: .infinity)
                     .background(theme.backgroundBase)
                     .background(GeometryReader { proxy in
@@ -253,18 +328,41 @@ struct TimerFlowView: View {
 
     @ViewBuilder
     private func ringCenter(state: TimerScreenState, elapsed: TimeInterval, progress: PhaseProgress, theme: ThemeTokens) -> some View {
+        let numerals = ringNumerals
         switch state {
         case .idle:
-            RingCenterIdle(theme: theme, onStart: { store.dispatch(TimerAction.startFastTapped) })
+            RingCenterIdle(theme: theme, diameter: startButtonDiameter,
+                           onStart: { store.dispatch(TimerAction.startFastTapped) })
         case .active:
-            RingCenterActive(elapsed: elapsed, phase: progress.phase, theme: theme)
+            RingCenterActive(elapsed: elapsed, phase: progress.phase, theme: theme,
+                             numerals: numerals.hm, seconds: numerals.ss)
         case .goalReached:
-            RingCenterGoalReached(elapsed: elapsed, goalSeconds: props.goalHours * 3600, theme: theme)
+            RingCenterGoalReached(elapsed: elapsed, goalSeconds: props.goalHours * 3600, theme: theme,
+                                  numerals: numerals.hm, seconds: numerals.ss)
         case .complete:
             RingCenterComplete(elapsed: elapsed, goalReached: progress.isComplete, theme: theme)
         case .eating, .eatingOver:
             EmptyView()
         }
+    }
+
+    private var ringNumerals: (hm: Font, ss: Font) {
+        guard wide != nil else { return (Typography.timerNumerals, Typography.timerSeconds) }
+        let large = WideMetrics.isLarge(dynamicTypeSize)
+        return (.bricolage(large ? WideMetrics.numeralsLarge : WideMetrics.numerals),
+                .bricolage(large ? WideMetrics.secondsLarge : WideMetrics.seconds))
+    }
+
+    private func fittedRing(base: CGFloat, viewport: CGFloat, contentTop: CGFloat) -> CGFloat {
+        guard middleHeight > 0 else { return base }
+        let rest = middleHeight - middleRing - timelineHeight
+        let room = floor(viewport - contentTop - 12 - footerHeight - rest)
+        return min(base, max(WideMetrics.ringLarge, room))
+    }
+
+    private var startButtonDiameter: CGFloat {
+        guard wide != nil else { return 154 }
+        return WideMetrics.isLarge(dynamicTypeSize) ? WideMetrics.startButtonLarge : WideMetrics.startButton
     }
 
     // MARK: - Footer
@@ -346,6 +444,8 @@ struct TimerFlowView: View {
             && !props.resetConfirmOpen
             && !props.endEatingConfirmOpen
             && !props.endFast.isOpen
+            && historyPendingDelete == nil
+            && props.exportFile == nil
     }
 
     private var noticeMoment: Bool {
@@ -405,9 +505,28 @@ struct TimerFlowView: View {
     }
 
     private func openHistory(from source: HistoryEntrySource, focusing recordID: UUID? = nil) {
-        historySource = source
-        historyFocus = recordID
-        showHistory = true
+        store.dispatch(AppLifecycleAction.historyOpened(source: source))
+        historyFocus = HistoryFlowView.FocusRequest(source: source, recordID: recordID)
+        if wide == nil { showHistory = true }
+    }
+
+    private func history(_ presentation: HistoryFlowView.Presentation) -> some View {
+        HistoryFlowView(store: store, presentation: presentation, focus: historyFocus,
+                        expandedID: $historyExpandedID,
+                        pendingDelete: $historyPendingDelete,
+                        scrollAnchor: $historyScrollAnchor,
+                        onFocusConsumed: { historyFocus = nil },
+                        onConfirmDelete: confirmHistoryDelete,
+                        onStartFast: { store.dispatch(TimerAction.startFastTapped) })
+    }
+
+    private func confirmHistoryDelete() {
+        guard let record = historyPendingDelete else { return }
+        if historyExpandedID == record.id { historyExpandedID = nil }
+        withAnimation(.easeOut(duration: 0.25)) {
+            store.dispatch(HistoryAction.deleted(id: record.id))
+        }
+        historyPendingDelete = nil
     }
 
     // MARK: - Overlays (sheets)
@@ -426,7 +545,8 @@ struct TimerFlowView: View {
                     store.dispatch(UIAction.planEditorClosed)
                     store.dispatch(AppLifecycleAction.sunnahOpened(source: .planEditor))
                     showSunnah = true
-                }
+                },
+                column: wide?.timerColumn
             )
             .zIndex(1)
         }
@@ -450,7 +570,8 @@ struct TimerFlowView: View {
                 onClose: {
                     store.dispatch(MealAction.pickerDismissed)
                     store.dispatch(UIAction.mealPickerClosed)
-                }
+                },
+                column: wide?.timerColumn
             )
             .zIndex(1)
         }
@@ -468,7 +589,8 @@ struct TimerFlowView: View {
                     store.dispatch(EndFastAction.closed)
                     openHistory(from: .endFastOverlap, focusing: record.id)
                 },
-                onClose: { store.dispatch(EndFastAction.closeTapped) }
+                onClose: { store.dispatch(EndFastAction.closeTapped) },
+                column: wide?.timerColumn
             )
             .zIndex(1)
         }
@@ -476,7 +598,8 @@ struct TimerFlowView: View {
             isOpen: props.streakMilestoneOpen,
             days: props.streak.count,
             theme: theme,
-            onDismiss: { store.dispatch(UIAction.streakMilestoneClosed) }
+            onDismiss: { store.dispatch(UIAction.streakMilestoneClosed) },
+            column: wide?.timerColumn
         )
         .zIndex(2)
         ResetConfirmSheet(
@@ -486,9 +609,20 @@ struct TimerFlowView: View {
                 store.dispatch(TimerAction.resetTapped)
                 store.dispatch(UIAction.resetConfirmClosed)
             },
-            onDismiss: { store.dispatch(UIAction.resetConfirmDismissed) }
+            onDismiss: { store.dispatch(UIAction.resetConfirmDismissed) },
+            column: wide?.timerColumn
         )
         .zIndex(3)
+        if wide != nil || !showHistory {
+            DeleteFastSheet(
+                isOpen: historyPendingDelete != nil,
+                theme: theme,
+                onConfirm: confirmHistoryDelete,
+                onDismiss: { historyPendingDelete = nil },
+                column: wide?.historyColumn
+            )
+            .zIndex(3)
+        }
         EndEatingConfirmSheet(
             isOpen: props.endEatingConfirmOpen,
             theme: theme,
@@ -496,13 +630,15 @@ struct TimerFlowView: View {
                 store.dispatch(TimerAction.eatingEnded(reason: .confirmed))
                 store.dispatch(UIAction.endEatingConfirmClosed)
             },
-            onDismiss: { store.dispatch(UIAction.endEatingConfirmDismissed) }
+            onDismiss: { store.dispatch(UIAction.endEatingConfirmDismissed) },
+            column: wide?.timerColumn
         )
         .zIndex(3)
         ProNoticeSheet(
             notice: props.notice,
             theme: theme,
-            onDismiss: { store.dispatch(ProAction.noticeDismissed) }
+            onDismiss: { store.dispatch(ProAction.noticeDismissed) },
+            column: wide?.timerColumn
         )
         .zIndex(4)
     }

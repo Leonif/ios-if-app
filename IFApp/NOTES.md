@@ -26,3 +26,7 @@ Why the app entry point and the notification manager are the way they are. Folde
 - `NotificationManager.eatingEndID` — the same single-replaceable-request scheme for the eating-window-closed push (`scheduleEatingEndNotification(after:)`).
 - `NotificationManager.cancelDailyReminders()` — removes the legacy fixed daily reminders (noon / evening) still scheduled on installs that had them.
 - `ForegroundPresenter` — presents every local push the app schedules (goal reached, eating window closed, Sunnah reminders) the same way in the foreground as in the background: banner, Notification Center entry and sound. Nothing is filtered by identifier: each is scheduled for a moment the user asked to be told about, and being inside the app at that moment is not a reason to stay silent. `didReceive` is deliberately not implemented: a tap keeps the system default of opening the app.
+
+## Extensions/TimeInterval+Extensions.swift
+
+- `TimeInterval.clockNumerals` — `H:MM` for the timer's hand-built numerals: the ring centres and the wide layout's complete strip read one definition (invariant 8). `String(format:)` without a locale gives Latin digits, which the timer numerals keep in every language. The other members of the file have no callers (see `ARCHITECTURE.md`, dead code).

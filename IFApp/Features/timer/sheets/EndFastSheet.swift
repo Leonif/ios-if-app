@@ -18,20 +18,38 @@ struct EndFastSheet: View {
     let onPickAnotherTime: () -> Void
     let onOpenConflict: (FastRecord) -> Void
     let onClose: () -> Void
+    var column: ColumnFrame?
 
     var body: some View {
-        ZStack(alignment: .top) {
-            Color(.sRGB, red: 24/255, green: 20/255, blue: 14/255, opacity: 0.22)
-                .ignoresSafeArea()
-                .onTapGesture(perform: onClose)
+        if let column {
+            GeometryReader { proxy in
+                ZStack(alignment: .bottomLeading) {
+                    theme.columnScrim
+                        .ignoresSafeArea()
+                        .onTapGesture(perform: onClose)
 
-            card
-                .padding(.horizontal, 18)
-                .contentWidth()
-                .padding(.top, 64)
+                    card
+                        .columnPlacement(column, bottomInset: proxy.safeAreaInsets.bottom)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .transition(.opacity)
+        } else {
+            ZStack(alignment: .top) {
+                Color(.sRGB, red: 24/255, green: 20/255, blue: 14/255, opacity: 0.22)
+                    .ignoresSafeArea()
+                    .onTapGesture(perform: onClose)
+
+                card
+                    .padding(.horizontal, 18)
+                    .contentWidth()
+                    .padding(.top, 64)
+            }
+            .transition(.opacity)
         }
-        .transition(.opacity)
     }
+
+    private var cardRadius: CGFloat { column == nil ? 22 : ContentLayout.sheetCornerRadius }
 
     // MARK: - Card
 
@@ -46,9 +64,9 @@ struct EndFastSheet: View {
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: 22)
+            RoundedRectangle(cornerRadius: cardRadius)
                 .fill(theme.sheetBg)
-                .overlay(RoundedRectangle(cornerRadius: 22).stroke(theme.surfaceLine, lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: cardRadius).stroke(theme.surfaceLine, lineWidth: 1))
                 .shadow(color: theme.cardShadow, radius: 30, x: 0, y: 12)
         )
         .animation(reduceMotion ? .easeInOut(duration: 0.24) : .easeInOut(duration: 0.18),

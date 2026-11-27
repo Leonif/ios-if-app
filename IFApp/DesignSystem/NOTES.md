@@ -56,3 +56,33 @@ Why the tokens, type and shared controls are the way they are. Values come from 
 ## View+ContentWidth.swift
 
 - `View.contentWidth()` — caps a block at `maxWidth` and centres it in whatever width it is offered. Applied to the content block inside a scroll view, not to the scroll view: a capped scroll view leaves dead margins a finger cannot scroll from. No safe-area inset is read; centring in the offered width is centring in the safe area, because that is what the framework offers.
+
+## WideLayout.swift
+
+- `WideLayout` — the two-column layout of a wide window (iPhone Duo half-open and open). Built only at `threshold` and above: below it the initializer fails and the app lays out as a phone, pixel for pixel.
+- `WideLayout.threshold` — 800pt of safe-area width. Real widths are discrete (portrait iPhones up to 440, Duo closed 466, Duo opened ~951 less the status bar strip), and 800 splits them with room to spare instead of hanging on the exact width of the strip. No hysteresis: nothing sits near the line.
+- `WideLayout.applies(toSafeWidth:)` — the one test against the threshold (invariant 12).
+- `WideLayout.init(safeWidth:insets:)` — columns `min(440, floor(W/2 - S - 24 - 4))`, the 28pt gap holding the fold line `W/2`, 24pt to the status bar strip (the side with the larger inset), the rest on the far side (`design-handoff/duo-layout/spec.md`). The strip side is read from the insets, never assumed: in ar the leading side is the strip side, and leading/trailing paddings then mirror the layout correctly with no left/right in the code.
+- `WideLayout.timerSideWidth` — from the window's leading edge to the end of the timer column: the area the offer's illustration covers.
+
+## ColumnFrame.swift
+
+- `ColumnFrame` — a column's width and its leading offset in the window's safe area, the one thing a floating card needs to sit in "its" column.
+
+## WideMetrics.swift
+
+- `WideMetrics` — the wide layout's numbers from `design-handoff/duo-layout/spec.md`: ring 248 (220 at xxLarge) to the outer edge of the stroke, as the handoff measures it — `PhaseRing.diameter` is the stroke's centre line, so the value passed is 10pt less, and the content top drops by half a stroke so the outer edge lands on 72; numerals 58/26 (52/23), eating disk 248 with 44pt numerals, the complete strip, the header centre line 38 shared with the History title, ring top 72. The start button follows the mock's 0.53 of the ring.
+- `WideMetrics.isLarge(_:)` — xxLarge is the app's Dynamic Type ceiling, so "large" means the ceiling.
+
+## EnvironmentValues+HistoryIsBeside.swift
+
+- `EnvironmentValues.historyIsBeside` — true in the wide layout, where History is a column next to the timer. The doors into it (streak badge, "Saved to your history", "Last fast") drop their forward chevron there: there is no screen to go forward to, the tap focuses the column. An environment value rather than a parameter because the doors sit three components deep in header and footer cards that otherwise know nothing about the layout.
+
+## View+FloatingColumnCard.swift
+
+- `View.columnPlacement(_:bottomInset:)` — puts a card in its column: column width, leading offset, 28pt off the window bottom. Used alone by the cards that draw their own chrome (plan editor, last meal, end fast).
+- `View.floatingColumnCard(_:theme:bottomInset:)` — every bottom card of the timer and History in the wide layout (owner, 27.11.2026, first for Reset / Delete, then for all of them): a card the width of the column it came from, 28pt off the window bottom, all corners 28, padding 24/20/20, shadow `0 16 44 rgba(40,40,30,.18)` (owner, 27.11.2026). Reset sits in the timer column, Delete in the History column, so the question appears next to what it is about.
+
+## ThemeTokens+ColumnScrim.swift
+
+- `ThemeTokens.columnScrim` — the wide layout's window scrim, `rgba(32,30,26,.32)` from the handoff. The handoff has no dark value; dark keeps the phone sheets' black 0.5.

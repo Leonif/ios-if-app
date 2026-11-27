@@ -11,6 +11,7 @@ struct AppFlowView: View {
 
     @State private var props: Props
     @State private var offerTint: Color
+    @State private var wide: WideLayout?
 
     init(store: Store<AppState>) {
         self.store = store
@@ -21,11 +22,14 @@ struct AppFlowView: View {
 
     var body: some View {
         NavigationStack {
-            TimerFlowView(store: store)
+            TimerFlowView(store: store, wide: wide)
         }
+        .onGeometryChange(for: WideLayout?.self, of: { proxy in
+            WideLayout(safeWidth: proxy.size.width, insets: proxy.safeAreaInsets)
+        }, action: { wide = $0 })
         .overlay {
             if props.offerOpen {
-                PaywallFlowView(store: store, phaseColor: offerTint)
+                PaywallFlowView(store: store, phaseColor: offerTint, wide: wide)
                     .transition(.opacity)
             }
         }

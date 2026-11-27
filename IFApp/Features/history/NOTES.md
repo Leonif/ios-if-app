@@ -88,6 +88,8 @@ Why the history feature's code is the way it is. Read the section of a file befo
 
 ## HistoryEmptyState.swift
 
+- `HistoryEmptyState.artwork` — the History column's empty state shows the dawn illustration (`history-empty-dawn`, night variant for dark; owner's choice 27.11.2026, "dawn before the first day") instead of the ghost rings: full column width, square, corners 22, text below it. The horizon sits in the picture's lower third and the text never overlaps the picture. On a phone the rings and the button stay.
+- `HistoryEmptyState.action` — optional: the History column of the wide layout shows the quiet state without a button, the main button already stands next to it. The column passes 14pt gaps, a two-line title, `artwork` and 15.5/24 body lines (`bodyLeading` 4 over Hanken's natural ~20pt line), from the handoff.
 - `HistoryEmptyState` — ghost rings rather than an icon: the ring is the app's one shape, and an empty one says "waiting to be filled" without a single zero on screen. The copy promises what will be kept; it never scolds.
 - `HistoryEmptyState.body` — button — hugs its label rather than spanning the screen like the footer's primary button: an invitation, not the screen's main action.
 
@@ -99,6 +101,7 @@ Why the history feature's code is the way it is. Read the section of a file befo
 
 ## DeleteFastSheet.swift
 
+- `DeleteFastSheet.column` — set in the wide layout, where the timer draws this card at window level in the History column; nil on a phone, where the pushed History draws its own sheet.
 - `DeleteFastSheet` — a bottom sheet for the same reason as `ResetConfirmSheet`: on iOS 26 the system `.confirmationDialog` renders as a popover that hides the `.cancel` button, leaving only the destructive action on screen.
 - `DeleteFastSheet.sheet(bottomInset:)` — the confirm button is red: destructive, so it does not borrow the app's green primary button.
 - `DeleteFastSheet.sheet(bottomInset:)` — a card capped at `ContentLayout.maxWidth`, centred in the safe area, rounded on all four corners, its background bleeding past the bottom safe area only; reason in `Features/timer/NOTES.md`, `ResetConfirmSheet.sheet(bottomInset:)`.

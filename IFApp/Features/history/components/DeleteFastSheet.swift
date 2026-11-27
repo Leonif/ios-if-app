@@ -11,19 +11,25 @@ struct DeleteFastSheet: View {
     let theme: ThemeTokens
     let onConfirm: () -> Void
     let onDismiss: () -> Void
+    var column: ColumnFrame?
 
     var body: some View {
         GeometryReader { proxy in
-            ZStack(alignment: .bottom) {
+            ZStack(alignment: column == nil ? .bottom : .bottomLeading) {
                 if isOpen {
-                    Color.black.opacity(theme.isDark ? 0.5 : 0.35)
+                    scrim
                         .ignoresSafeArea()
                         .onTapGesture(perform: onDismiss)
                         .transition(.opacity)
                 }
                 if isOpen {
-                    sheet(bottomInset: proxy.safeAreaInsets.bottom)
-                        .transition(reduceMotion ? .opacity : .move(edge: .bottom))
+                    if let column {
+                        content.floatingColumnCard(column, theme: theme, bottomInset: proxy.safeAreaInsets.bottom)
+                            .transition(reduceMotion ? .opacity : .move(edge: .bottom))
+                    } else {
+                        sheet(bottomInset: proxy.safeAreaInsets.bottom)
+                            .transition(reduceMotion ? .opacity : .move(edge: .bottom))
+                    }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -31,7 +37,26 @@ struct DeleteFastSheet: View {
         }
     }
 
+    private var scrim: Color {
+        column == nil ? Color.black.opacity(theme.isDark ? 0.5 : 0.35) : theme.columnScrim
+    }
+
     private func sheet(bottomInset: CGFloat) -> some View {
+        content
+            .padding(.horizontal, 24)
+            .padding(.top, 26)
+            .padding(.bottom, max(22, 40 - bottomInset))
+            .frame(maxWidth: .infinity)
+            .background(
+                RoundedRectangle(cornerRadius: ContentLayout.sheetCornerRadius, style: .continuous)
+                    .fill(theme.sheetBg)
+                    .shadow(color: theme.cardShadow, radius: 24, x: 0, y: -6)
+                    .ignoresSafeArea(edges: .bottom)
+            )
+            .frame(maxWidth: ContentLayout.maxWidth)
+    }
+
+    private var content: some View {
         VStack(spacing: 14) {
             Text(strings.History.deleteTitle)
                 .font(.bricolage(23))
@@ -56,16 +81,5 @@ struct DeleteFastSheet: View {
             SecondaryButton(title: strings.History.cancel, theme: theme, action: onDismiss)
                 .accessibilityIdentifier("history.delete.cancel")
         }
-        .padding(.horizontal, 24)
-        .padding(.top, 26)
-        .padding(.bottom, max(22, 40 - bottomInset))
-        .frame(maxWidth: .infinity)
-        .background(
-            RoundedRectangle(cornerRadius: ContentLayout.sheetCornerRadius, style: .continuous)
-                .fill(theme.sheetBg)
-                .shadow(color: theme.cardShadow, radius: 24, x: 0, y: -6)
-                .ignoresSafeArea(edges: .bottom)
-        )
-        .frame(maxWidth: ContentLayout.maxWidth)
     }
 }

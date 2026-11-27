@@ -158,11 +158,11 @@ grep -rnE "Date\(\)|Clock\.(now|dayKey|minuteOfDay)\(\)|UUID\(\)|Locale\.current
 
 | # | Эффект | Где |
 |---|---|---|
-| 2.1 | Хаптика `UINotificationFeedbackGenerator().notificationOccurred(.success)` | `Flows/timer/TimerFlowView.swift:572` |
-| 2.2 | Хаптика `UIImpactFeedbackGenerator(style: .light).impactOccurred()` | `Flows/history/HistoryFlowView.swift:257` |
-| 2.4 | Планирование отложенного диспатча `DispatchQueue.main.asyncAfter(… + 1.6)` | `Flows/timer/TimerFlowView.swift:590` |
-| 2.5 | Подмена делегата чужого рекогнайзера — `gesture.delegate = self`, `gesture.isEnabled = true` | `Flows/history/HistoryFlowView+InteractivePopGesture.swift:26-27` (`HistoryFlowView.InteractivePopGesture.Host`, объявлен `:14`, монтируется `Flows/history/HistoryFlowView.swift:57`) |
-| 2.6 | Планирование отложенного диспатча `DispatchQueue.main.asyncAfter(… + autoOfferDelay)` — `scheduleEatingWindowSettled`, T1' и запрос оценки | `Flows/timer/TimerFlowView.swift:380` |
+| 2.1 | Хаптика `UINotificationFeedbackGenerator().notificationOccurred(.success)` | `Flows/timer/TimerFlowView.swift:708` |
+| 2.2 | Хаптика `UIImpactFeedbackGenerator(style: .light).impactOccurred()` | `Flows/history/HistoryFlowView.swift:386` |
+| 2.4 | Планирование отложенного диспатча `DispatchQueue.main.asyncAfter(… + 1.6)` | `Flows/timer/TimerFlowView.swift:726` |
+| 2.5 | Подмена делегата чужого рекогнайзера — `gesture.delegate = self`, `gesture.isEnabled = true` | `Flows/history/HistoryFlowView+InteractivePopGesture.swift:26-27` (`HistoryFlowView.InteractivePopGesture.Host`, объявлен `:14`, монтируется `Flows/history/HistoryFlowView.swift:100`) |
+| 2.6 | Планирование отложенного диспатча `DispatchQueue.main.asyncAfter(… + autoOfferDelay)` — `scheduleEatingWindowSettled`, T1' и запрос оценки | `Flows/timer/TimerFlowView.swift:480` |
 
 **Номера строк пересняты 18.08.2026 на `HEAD` `b24be30`.** Все пять адресов проверены грепом по дереву: 738→822, 303→311, 758→842, 345-346→353-354 (объявление 327→331, монтирование 89→95), 576→624. Сами позиции не менялись — только адреса; сдвинули их коммиты IF-5 после `a76cf55`, который был последним пересчётом. Расхождение нашёл `architect` на ревью 18.08.2026 — оно уже было в `HEAD` и к правке, на которой всплыло, отношения не имеет.
 
@@ -188,7 +188,7 @@ grep -rnE "Date\(\)|Clock\.(now|dayKey|minuteOfDay)\(\)|UUID\(\)|Locale\.current
 
 Номер строки здесь — удобство поиска, а не идентификатор. Когда дерево движется, в документ идёт пометка «номер плывёт», а не свежее на вид число; ссылка проставляется после того, как правки приняты.
 
-**2.3 закрылось само** (учёт 06.08.2026): `Features/Views/SourcesView.swift` удалён в дев-цикле 1.5.0, а с ним и `UIApplication.shared.open(url)` — ссылку открывал `@Environment(\.openURL)` во `Flows/` (`AboutFlowView`, `PaywallFlowView`). **С 21.11.2026 (IF-89, `4362bdb`) `openURL` во `Flows/` нет вовсе:** «Политика конфиденциальности» в обоих экранах диспатчит намерение `AppLifecycleAction.privacyPolicyTapped(source:)` (`Flows/pro/AboutFlowView.swift:26`, `Flows/pro/PaywallFlowView.swift:43`), `SourcesMiddleware:16-17` по нему запускает `OpenExternalLinkThunk`, а открывает ссылку `Data/ExternalLinkRepository.swift:5` — слой механизмов. Греп `openURL\|UIApplication.shared.open` по `IFApp/` даёт одну эту строку. `Features/Views/AboutIF24View.swift` из списка ушёл — он больше ничего не открывает сам, а отдаёт URL наружу замыканиями (`onPrivacy` `:31`, `onOpenSource` `:35`), то есть встал ровно так, как требует инвариант 4. Греп пункта ловит `UIApplication.shared`, а `openURL` не ловит; вопрос, подпадала ли эта форма под пункт, с 21.11.2026 снят вместе с самой формой.
+**2.3 закрылось само** (учёт 06.08.2026): `Features/Views/SourcesView.swift` удалён в дев-цикле 1.5.0, а с ним и `UIApplication.shared.open(url)` — ссылку открывал `@Environment(\.openURL)` во `Flows/` (`AboutFlowView`, `PaywallFlowView`). **С 21.11.2026 (IF-89, `4362bdb`) `openURL` во `Flows/` нет вовсе:** «Политика конфиденциальности» в обоих экранах диспатчит намерение `AppLifecycleAction.privacyPolicyTapped(source:)` (`Flows/pro/AboutFlowView.swift:26`, `Flows/pro/PaywallFlowView.swift:55`), `SourcesMiddleware:16-17` по нему запускает `OpenExternalLinkThunk`, а открывает ссылку `Data/ExternalLinkRepository.swift:5` — слой механизмов. Греп `openURL\|UIApplication.shared.open` по `IFApp/` даёт одну эту строку. `Features/Views/AboutIF24View.swift` из списка ушёл — он больше ничего не открывает сам, а отдаёт URL наружу замыканиями (`onPrivacy` `:31`, `onOpenSource` `:35`), то есть встал ровно так, как требует инвариант 4. Греп пункта ловит `UIApplication.shared`, а `openURL` не ловит; вопрос, подпадала ли эта форма под пункт, с 21.11.2026 снят вместе с самой формой.
 
 **Ни одно из пяти в починку не отправлено** — все требуют решения, а не механического переноса, потому что привязаны к кадру или к жизненному циклу экрана, а мидлвара срабатывает на экшене:
 
@@ -296,7 +296,7 @@ grep -rn "container.inject" IFApp --include='*.swift' | grep "Store<"
 
 **Зачем.** Уже стрельнуло: на одном экране в арабском стояли рядом «٦» и «118». Причина структурная — `String(format:)` цифры не локализует никогда, а `Int`, интерполированный в `String(localized:)`, локализует всегда. Без единой точки пиннинга каждое новое место форматирования — это лотерея, и заметна она только на арабской локали, то есть в самом конце цикла или в сторе. Второе, что пиннит `latinDigits`, — григорианский календарь: без него `ar_SA` отрисует в истории даты хиджры, тогда как стрик, семидневные точки и все day-key считаются по григорианским дням, и список начнёт описывать другие дни, чем цифры над ним.
 
-**Следуют:** канон — `Shared/Localization/Strings.swift:9` (`Locale.latinDigits`) и `:18` (`Date.FormatStyle.latinDigits`, заведён 11.09.2026 — см. ниже). Потребители: `Features/history/HistoryFormat.swift:9` (→ 6 форматтеров), `Features/meal/MealMath.swift:45` и `:103` (`dayFormatter`), `Flows/timer/TimerFlowView.swift:614` (`clockTime`), `Features/endfast/EndFastMath.swift:84` (`clock`) и `:92` (`weekday`) — оба заведены IF-5 18.08.2026 и локаль пиннят, пункт 5 соблюдён; то, что тело форматтера при этом четвёртое в дереве, — вопрос пункта 8 (нарушение 8.8), а не этого, Int-принимающие аксессоры в `Strings.swift` (`:148`, `:161`, `:230`, `:297`, `:306`, `:370`, `:393`, `:397`), и `Features/timer/components/StreakBadge.swift:48` + `Features/history/components/HistorySummaryCard.swift:42` (`Text(verbatim: String(...))`, причина — в `Features/timer/NOTES.md`, раздел `StreakBadge.swift`, и `Features/history/NOTES.md`, раздел `HistorySummaryCard.swift`). Номера пересняты 22.11.2026 (IF-89): `TimerFlowView` 608 → 614. До того — 14.11.2026 (IF-87, вынос типов в свои файлы): `EndFastMath` 94 → 84 и 102 → 92. До того — 22.08.2026: `TimerFlowView` 829 → 918, `EndFastMath` 137 → 156 и 147 → 165, `StreakBadge` 66 → 94, `HistorySummaryCard` 64 → 78 — сдвиг от дев-цикла 19-21.08, значения не менялись. Предыдущая пересъёмка 07.08.2026: `MealMath` 45 → 74 и `TimerFlowView` 782 → 829 (дифф IF-4, 18.08.2026).
+**Следуют:** канон — `Shared/Localization/Strings.swift:9` (`Locale.latinDigits`) и `:18` (`Date.FormatStyle.latinDigits`, заведён 11.09.2026 — см. ниже). Потребители: `Features/history/HistoryFormat.swift:9` (→ 6 форматтеров), `Features/meal/MealMath.swift:45` и `:103` (`dayFormatter`), `Flows/timer/TimerFlowView.swift:750` (`clockTime`), `Features/endfast/EndFastMath.swift:84` (`clock`) и `:92` (`weekday`) — оба заведены IF-5 18.08.2026 и локаль пиннят, пункт 5 соблюдён; то, что тело форматтера при этом четвёртое в дереве, — вопрос пункта 8 (нарушение 8.8), а не этого, Int-принимающие аксессоры в `Strings.swift` (`:148`, `:161`, `:230`, `:297`, `:306`, `:370`, `:393`, `:397`), и `Features/timer/components/StreakBadge.swift:49` + `Features/history/components/HistorySummaryCard.swift:42` (`Text(verbatim: String(...))`, причина — в `Features/timer/NOTES.md`, раздел `StreakBadge.swift`, и `Features/history/NOTES.md`, раздел `HistorySummaryCard.swift`). Номера пересняты 22.11.2026 (IF-89): `TimerFlowView` 608 → 614. До того — 14.11.2026 (IF-87, вынос типов в свои файлы): `EndFastMath` 94 → 84 и 102 → 92. До того — 22.08.2026: `TimerFlowView` 829 → 918, `EndFastMath` 137 → 156 и 147 → 165, `StreakBadge` 66 → 94, `HistorySummaryCard` 64 → 78 — сдвиг от дев-цикла 19-21.08, значения не менялись. Предыдущая пересъёмка 07.08.2026: `MealMath` 45 → 74 и `TimerFlowView` 782 → 829 (дифф IF-4, 18.08.2026).
 
 **Номера пересняты в третий раз 11.09.2026, уже на `2bdcf62`** (первая пересъёмка этого дня стояла на `f753774` и устарела к вечеру того же дня): `TimerFlowView` 980 → 1000 (`clockTime`), `MealMath` 45 → 66 и `Strings.swift` 25-30 → 32-37 в формулировке правила, `entryA11y` 257-259 → 590-592. Значения не менялись.
 
@@ -308,7 +308,7 @@ grep -rn "container.inject" IFApp --include='*.swift' | grep "Store<"
 
 **Три позиции пересняты 17.08.2026, при ревью диффа IF-10** (RTL/ar; дерево остановлено перед коммитом). `HistoryFormat` 22 → 23: шапка файла выросла на строку при выносе изолята в `BidiText`. `clockTime` 697 → 782: `TimerFlowView` рос дев-циклами 1.5.x, и позиция была устаревшей ещё до этого диффа — то есть промах не диффа, а того, что при снятии 17.08 по пункту 2 остальные пункты не пересматривались. Значения не менялись, только позиции.
 
-**Нарушают: 0.** Обе позиции закрыты и **закоммичены** — сверено на `HEAD` 05.08.2026: `Features/meal/MealMath.swift:39` (`timeLabel`, был `f.locale = .current`) и `Flows/timer/TimerFlowView.swift:614` (`clockTime`, собирал latn-локаль инлайном; адреса обоих пересняты 11.09.2026, `TimerFlowView` — ещё раз 22.11.2026) — обе теперь `f.locale = .latinDigits`.
+**Нарушают: 0.** Обе позиции закрыты и **закоммичены** — сверено на `HEAD` 05.08.2026: `Features/meal/MealMath.swift:39` (`timeLabel`, был `f.locale = .current`) и `Flows/timer/TimerFlowView.swift:750` (`clockTime`, собирал latn-локаль инлайном; адреса обоих пересняты 11.09.2026, `TimerFlowView` — ещё раз 22.11.2026) — обе теперь `f.locale = .latinDigits`.
 
 **Решение 26.07.2026: `entryA11y` — не нарушение.** `Shared/Localization/Strings.swift:409-411` интерполирует `Int` в `String(localized:)` без `locale: .latinDigits`, тогда как все остальные Int-принимающие аксессоры файла локаль передают (список в «Следуют» выше; адреса пересняты 11.09.2026, было `:257-259` и `:155`, `:193`, `:197`, `:239`, `:244`). Доаудит вынес это в нарушения; владелец и `dev` независимо решили иначе, и по одной причине: `entryA11y` — VoiceOver-метка. Для арабского скринридера локальные цифры и есть правильное поведение, а исходное правило речь от изображения не отличало. Поэтому сужена **область правила** (см. выше), а не заведено исключение из списка: исключение следующий прогон нашёл бы снова и снова поднял бы тот же вопрос.
 
@@ -341,7 +341,7 @@ grep -rn 'Text("' IFApp --include='*.swift' | grep '\\('
 
 **Нарушают: 0.** Правило было принято с известным долгом в две позиции; обе закрыты и **закоммичены** — сверено на `HEAD` 05.08.2026. `Clock.dayKey()` под `goalCelebrated` ушёл в `Features/timer/thunk/CelebrateGoalThunk.swift`, `MealMath.dayAndMinute` под `MealAction.initialized` — в `Features/meal/thunk/SeedLastMealFromWindowCloseThunk.swift`. В `Flows/` часов, идущих в payload, не осталось.
 
-**Не нарушают: 9 позиций** — `TimerFlowView+Props.swift:80` (`currentScreenState`), `AppFlowView.swift:19` и `:36` (тинт оффера: `AppState.offerPhase(at:)`, при инициализации и на фронте открытия), `TimerFlowView.swift:44` (фолбэк `screen(theme:now:)` вне `TimelineView`), `:111` (фон), `:123` (`nowMinute` для рендера), `:434` (`Clock.minuteOfDay()` под открытую шторку — почему, записано в `Flows/NOTES.md`, раздел `TimerFlowView.swift`, пункт `TimerFlowView.overlays(theme:)`: в экшен едет дистанция, а не момент), `:460` (`Clock.now()` в `EndFastSheet` как аргумент отображения) и `HistoryFlowView.swift:189` (`streak.display(at:)`). Все девять — чтение часов для отображения, а не для payload.
+**Не нарушают: 9 позиций** — `TimerFlowView+Props.swift:82` (`currentScreenState`), `AppFlowView.swift:20` и `:40` (тинт оффера: `AppState.offerPhase(at:)`, при инициализации и на фронте открытия), `TimerFlowView.swift:53` (фолбэк `screen(theme:now:)` вне `TimelineView`), `:153` (фон), `:165` (`nowMinute` для рендера), `:554` (`Clock.minuteOfDay()` под открытую шторку — почему, записано в `Flows/NOTES.md`, раздел `TimerFlowView.swift`, пункт `TimerFlowView.overlays(theme:)`: в экшен едет дистанция, а не момент), `:581` (`Clock.now()` в `EndFastSheet` как аргумент отображения) и `HistoryFlowView.swift:226` (`streak.display(at:)`). Все девять — чтение часов для отображения, а не для payload.
 
 Адреса пересняты 22.11.2026 (IF-89, по выводу грепа целиком; состав тот же, 9): `TimerFlowView` 43 → 44, 105 → 111, 117 → 123, 430 → 434, 456 → 460 (две последние уже на `aba0166` стояли на соседних строках), `HistoryFlowView` 185 → 189 (сдвиг от IF-98). До того — 14.11.2026 (IF-87: `TimerFlowView.Props` вынесен в `TimerFlowView+Props.swift`, две позиции уехали туда вместе с ним; `HistoryFlowView.swift` сдвинулся после выноса `HistoryFlowView.Props`) по выводу грепа целиком. Тем же днём, вторым заходом IF-87, состав сменился: `offerPhaseColor` ушёл из пропсов таймера в домен (`AppState.offerPhase(at:)`, `Features/pro/AppState+OfferPhase.swift`, время — аргументом), и корень читает часы сам в двух местах вместо одного в пропсах чужого экрана. 8 → 9 — от того, что у тинта два момента чтения (инициализация и фронт открытия), а не от нового чтения ради payload. Прошлый переснят — 11.09.2026 на `2bdcf62`. Список пересобран 22.08.2026 по выводу грепа целиком: прошлая версия (`108`, `125`, `165`, `248`, `260`, `541` + `HistoryFlowView:223`) была снята 07.08.2026 и с тех пор устарела вся. Пересобирать надо от вывода грепа целиком, а не подправлять номера — предыдущая версия списка уже один раз оказалась не только сдвинутой, но и неполной.
 
@@ -402,9 +402,9 @@ grep -n "Clock\.\|Date()" IFApp/Flows/*/*.swift
 - `Features/timer/StreakStatus.swift:31` — `StreakStatus.displayed(at:)` (закоммичено, сверено 07.08.2026; номер переснят 18.08.2026)
 - `Features/timer/TimerState.swift:29` — `resolvedGoalHours(planHours:)`: что считается «целью текущего цикла»
 - `Features/timer/TimerState.swift:33` — `startTimestamp(at:)`: куда попадает старт поста, запускаемого при накопленном `stagedElapsed`. Зовут `StartFastThunk:21` и `ResumeFastThunk:19` (заведено 07.08.2026, см. ниже)
-- `Features/timer/TimerState.swift:37` — `elapsed(at:)`: сколько длится цикл к моменту `now` (идущий пост — от старта, остановленный — `stagedElapsed`). Зовут `ResetFastThunk:15`, `OpenEndFastThunk:16`, `screenState(at:plan:)`, `AppState.offerPhase(at:)` и `TimerFlowView+Props:64`. Заведено 14.11.2026 (IF-87), закрыло 8.2
-- `Features/timer/TimerState.swift:41` — `eatingEndTimestamp(plan:)`: когда закроется пищевое окно. Зовут `NotificationMiddleware:45`, `ContinueFastingThunk:17`, `ConfirmLastMealThunk:22`, `SeedLastMealFromWindowCloseThunk:12`, `eatingRemaining(at:plan:)` / `eatingOverElapsed(at:plan:)` (`:45`, `:49`) и `TimerFlowView+Props:58`
-- `Features/timer/TimerState.swift:57` — `screenState(at:plan:)`: какой из шести кадров (`TimerScreenState`) показывает цикл в момент `now`. Зовут `TimerFlowView+Props:76` и `AppState.offerPhase(at:)` (`Features/pro/AppState+OfferPhase.swift:7`) — тинт оффера спрашивает «открыто ли окно» у того же определения, что и экран, а не повторяет ветки. Заведено 14.11.2026 (IF-87): до того жило на `TimerFlowView.Props`, и корень строил пропсы чужого экрана ради одного цвета
+- `Features/timer/TimerState.swift:37` — `elapsed(at:)`: сколько длится цикл к моменту `now` (идущий пост — от старта, остановленный — `stagedElapsed`). Зовут `ResetFastThunk:15`, `OpenEndFastThunk:16`, `screenState(at:plan:)`, `AppState.offerPhase(at:)` и `TimerFlowView+Props:66`. Заведено 14.11.2026 (IF-87), закрыло 8.2
+- `Features/timer/TimerState.swift:41` — `eatingEndTimestamp(plan:)`: когда закроется пищевое окно. Зовут `NotificationMiddleware:45`, `ContinueFastingThunk:17`, `ConfirmLastMealThunk:22`, `SeedLastMealFromWindowCloseThunk:12`, `eatingRemaining(at:plan:)` / `eatingOverElapsed(at:plan:)` (`:45`, `:49`) и `TimerFlowView+Props:60`
+- `Features/timer/TimerState.swift:57` — `screenState(at:plan:)`: какой из шести кадров (`TimerScreenState`) показывает цикл в момент `now`. Зовут `TimerFlowView+Props:78` и `AppState.offerPhase(at:)` (`Features/pro/AppState+OfferPhase.swift:7`) — тинт оффера спрашивает «открыто ли окно» у того же определения, что и экран, а не повторяет ветки. Заведено 14.11.2026 (IF-87): до того жило на `TimerFlowView.Props`, и корень строил пропсы чужого экрана ради одного цвета
 - `Features/timer/TimerState.swift:68` — `windowEndTimestamp(openedAt:plan:)`: арифметика «окно, открытое в момент X, закроется в Y». Тело `eatingEndTimestamp` зовёт её же; второй вызывающий — `droppingLapsedEnding` для окна, которое экран результата ещё не открыл (Queue-24, 14.09.2026)
 - `Features/timer/TimerState.swift:74` — `closedWindowHasLapsed(closedAt:now:)`: вышло ли закрытое окно за горизонт. Зовут `screenState(at:plan:)` `:56` (`.eatingOver` → `.idle`) и `droppingLapsedEnding`. До Queue-24 горизонт был литералом `24 * 3600` по месту в `TimerFlowView`; порог и предикат о нём — пункт 12
 - `Features/timer/TimerState.swift:78` — `droppingLapsedEnding(at:plan:)`: сколько живёт восстановленный с диска экран результата. Зовёт один бутстрап, `Core/AppStoreFactory.swift:51-52`
@@ -417,15 +417,15 @@ grep -n "Clock\.\|Date()" IFApp/Flows/*/*.swift
 
 | # | Что задвоено | Где |
 |---|---|---|
-| 8.13 | Момент цели `fastStart + goalHours × 3600` — **3 определения** (внесено 14.11.2026 по наблюдению `architect` на ревью IF-87; в коде существовало и раньше) | `Features/endfast/thunk/OpenEndFastThunk.swift:30` · `Flows/timer/TimerFlowView.swift:282` (`goalAt`) · `Middleware/NotificationMiddleware.swift:34` |
+| 8.13 | Момент цели `fastStart + goalHours × 3600` — **3 определения** (внесено 14.11.2026 по наблюдению `architect` на ревью IF-87; в коде существовало и раньше) | `Features/endfast/thunk/OpenEndFastThunk.swift:30` · `Flows/timer/TimerFlowView.swift:380` (`goalAt`) · `Middleware/NotificationMiddleware.swift:34` |
 | 8.4 | Предикат «цель достигнута» `elapsed ≥ goalHours × 3600` — **3 определения** | `Features/phase/PhaseProgress.swift:15-21` (`PhaseProgress.isComplete`) · `Features/history/FastRecord.swift:17` (`goalReached`) · `Features/endfast/thunk/ConfirmEndFastThunk.swift:29` (`qualifies`) |
-| 8.6 | Формат «13h 24m» — **2 идентичных тела** | `Features/history/HistoryFormat.swift:50-53` · `Flows/timer/TimerFlowView.swift:623` |
-| 8.7 | Формат овертайма «0:24 / 2:14» — **2 идентичных тела** | `Features/timer/components/RingCenter.swift:83` (`overtimeLabel`) · `Flows/timer/TimerFlowView.swift:547` (`overtimeShort`) |
-| 8.8 | Настенные часы «9:10 AM»: `DateFormatter` + `.latinDigits` + `.short` / `.none` — **4 тела** | `Features/history/HistoryFormat.swift:42-48` (`time`) · `Features/meal/MealMath.swift:39-49` (`timeLabel`) · `Features/endfast/EndFastMath.swift:84-90` (`clock`) · `Flows/timer/TimerFlowView.swift:612-619` (`clockTime`) |
+| 8.6 | Формат «13h 24m» — **2 идентичных тела** | `Features/history/HistoryFormat.swift:50-53` · `Flows/timer/TimerFlowView.swift:759` |
+| 8.7 | Формат овертайма «0:24 / 2:14» — **2 идентичных тела** | `Features/timer/components/RingCenter.swift:75` (`overtimeLabel`) · `Flows/timer/TimerFlowView.swift:683` (`overtimeShort`) |
+| 8.8 | Настенные часы «9:10 AM»: `DateFormatter` + `.latinDigits` + `.short` / `.none` — **4 тела** | `Features/history/HistoryFormat.swift:42-48` (`time`) · `Features/meal/MealMath.swift:39-49` (`timeLabel`) · `Features/endfast/EndFastMath.swift:84-90` (`clock`) · `Flows/timer/TimerFlowView.swift:748-755` (`clockTime`) |
 | 8.9 | Название дня по расстоянию: `0 → Today`, `1 → Yesterday`, `n → n days ago` — **2 тела на одних и тех же ключах** | `Features/meal/MealMath.swift:31-37` (`dateLabel`) · `Features/endfast/EndFastMath.swift:63-71` (`dayCaption`) |
 | 8.10 | Целые календарные сутки между двумя моментами (календарём, не делением на 86400) — **2 тела**; DST-обоснование записано только у `Clock.daysBetween` (`Core/NOTES.md`, раздел `Clock.swift`), у `daysBefore` его не было | `Core/Clock.swift:38-42` (`daysBetween`, от day-key) · `Features/endfast/EndFastMath.swift:77-82` (`daysBefore`, от timestamp) |
 | 8.11 | Как пишется диапазон одного `FastRecord` — **2 тела, уже разъехавшиеся** | `Features/history/HistoryFormat.swift:67-73` (`rowSubline`: стрелка, зеркалится по `isRTL`) · `Features/endfast/EndFastMath.swift:104-108` (`recordSpan`: дефис, направление не учитывается) |
-| 8.12 | Предложение «таймер шёл дальше»: `strings.EndFast.timerRanPast(strings.Duration.hm(total / 3600, (total / 60) % 60))` — **2 идентичные целые строки** | `Flows/timer/TimerFlowView.swift:524` (`editorial`, `.goalReached` за порогом) · `Features/timer/sheets/EndFastSheet.swift:120` (`overtimeLine`, S3) |
+| 8.12 | Предложение «таймер шёл дальше»: `strings.EndFast.timerRanPast(strings.Duration.hm(total / 3600, (total / 60) % 60))` — **2 идентичные целые строки** | `Flows/timer/TimerFlowView.swift:660` (`editorial`, `.goalReached` за порогом) · `Features/timer/sheets/EndFastSheet.swift:139` (`overtimeLine`, S3) |
 
 **8.2 закрыто 14.11.2026 (IF-87).** Три оставшихся определения прошедшего времени — `TimerFlowView.Props.elapsed(at:)`, `AdjustTimeThunk` (с 21.11.2026 удалён, IF-89 `d3b024e`), `ResetFastThunk` — и четвёртая, не попавшая в таблицу половина формулы в `OpenEndFastThunk` (`max(0, now − fastStart)` под гардом `isRunning`) сведены к `TimerState.elapsed(at:)`. Греп `timeIntervalSince1970 - \|now - .*fastStartTimestamp` по `IFApp/` больше не находит формулы прошедшего времени. Остаток соседних выражений — не копии: `NotificationMiddleware:34` считает момент цели (`fastStart + goal − now`, абсолютный, без пола) — это другая производная, и у неё самой три тела (8.13), `NotificationMiddleware:45` и `ConfirmLastMealThunk:23` — разность и сравнение с единожды определённым `eatingEndTimestamp(plan:)`, то есть дешёвая арифметика на месте.
 
@@ -439,7 +439,7 @@ grep -n "Clock\.\|Date()" IFApp/Flows/*/*.swift
 
 **8.8 / 8.9 / 8.10 — не про инвариант 5.** Все четыре форматтера 8.8 берут `Locale.latinDigits`, то есть пункт 5 соблюдён; задвоено то, из чего форматтер собирается, а это область пункта 8. Разводить их важно, чтобы починка 8.8 не читалась как починка 5: свести четыре тела в одно можно, ничего не меняя в поведении.
 
-**`Duration.hm(total / 3600, (total / 60) % 60)` по месту — 5 сайтов, и в таблицу попал только один из них.** Позиции: `HistoryFormat:52`, `EndFastMath:101` (`previewValue`), `EndFastSheet:120`, `TimerFlowView:524`, `TimerFlowView:623` (номера `TimerFlowView` пересняты 22.11.2026, IF-89; до того — 11.09.2026, дифф Queue-14). Сам разбор секунд остаётся дешёвой арифметикой на месте, а формат определён один раз — в `strings.Duration.hm`; по уточнённой границе это по-прежнему **не** нарушение, и четыре из пяти сайтов ни во что не внесены. Нарушением стала одна пара (8.12), и не потому, что в ней есть деление, а потому, что две её строки совпадают **целиком**, включая строковый ключ: задвоен ответ, а не вычисление. Формулировка «спорно, решает владелец», стоявшая здесь до 22.08.2026, снята — граница проведена, и проведена так, чтобы этот счёт можно было воспроизвести грепом.
+**`Duration.hm(total / 3600, (total / 60) % 60)` по месту — 5 сайтов, и в таблицу попал только один из них.** Позиции: `HistoryFormat:52`, `EndFastMath:101` (`previewValue`), `EndFastSheet:139`, `TimerFlowView:660`, `TimerFlowView:759` (номера `TimerFlowView` пересняты 22.11.2026, IF-89; до того — 11.09.2026, дифф Queue-14). Сам разбор секунд остаётся дешёвой арифметикой на месте, а формат определён один раз — в `strings.Duration.hm`; по уточнённой границе это по-прежнему **не** нарушение, и четыре из пяти сайтов ни во что не внесены. Нарушением стала одна пара (8.12), и не потому, что в ней есть деление, а потому, что две её строки совпадают **целиком**, включая строковый ключ: задвоен ответ, а не вычисление. Формулировка «спорно, решает владелец», стоявшая здесь до 22.08.2026, снята — граница проведена, и проведена так, чтобы этот счёт можно было воспроизвести грепом.
 
 **Номера 8.6 и 8.7 пересняты снова 18.08.2026, при ревью диффа IF-4:** `TimerFlowView` 794 → 836 (`hoursMinutes`) и 705 → 752 (`overtimeShort`) — сдвиг от этого диффа, `HistoryFormat` и `RingCenter` не двигались, оба задвоения на месте. Предыдущая пересъёмка:
 
@@ -554,8 +554,8 @@ grep -rnE 'Locale\.current\.language|Locale\.preferredLanguages|preferredLocaliz
 | 10.5 | `IFApp/Debug/DebugScreen.swift:44` | `Section("Journal — last \(Self.tailLines) lines")` |
 | 10.6 | `IFApp/Debug/DebugScreen.swift:50` | `navigationTitle("Diagnostics")` |
 | 10.7 | `IFApp/Debug/DebugScreen.swift:54` | `Button("Close")` |
-| 10.8 | `Features/timer/sheets/LastMealPickerSheet.swift:212` | `DatePicker("", …)` — пустой ключ (номер переснят 11.09.2026, было 246) |
-| 10.9 | `Features/timer/sheets/PlanEditorSheet.swift:174` | `Picker("", …)` — пустой ключ (номер переснят 11.09.2026, было 229) |
+| 10.8 | `Features/timer/sheets/LastMealPickerSheet.swift:224` | `DatePicker("", …)` — пустой ключ (номер переснят 11.09.2026, было 246) |
+| 10.9 | `Features/timer/sheets/PlanEditorSheet.swift:193` | `Picker("", …)` — пустой ключ (номер переснят 11.09.2026, было 229) |
 
 `Debug/NOTES.md`, раздел `DebugScreen.swift`, уже заявляет «not localised on purpose» — намерение верное, механизма под ним нет. Пункт даёт механизм.
 
@@ -699,7 +699,7 @@ static func isNearGoal(secondsLeft: Double) -> Bool {
 **Следуют: 6** (все именованные пороги дерева, кроме одного — замер 22.08.2026, шестой добавлен 14.09.2026; адреса пересняты 11.09.2026 на `2bdcf62`: `TimerFlowView` 612 → 632, `EndFastState` 60 → 64, `TimerFlowView` 862 → 882 в таблице ниже; 14.11.2026, IF-87: `EndFastMath` 83 → 73, `EndFastState` 24 → 11, `TimerState` 132 → 67, `Pro.swift:26` → `OfferQualification.swift:12`):
 
 - `Features/endfast/EndFastMath.swift:73` — `isNearGoal(secondsLeft:)` для `nearGoalThresholdMinutes`; единственное тело, зовёт `OpenEndFastThunk:24`
-- `Flows/timer/TimerFlowView.swift:329` — `consequenceLine` спрашивает `PhaseProgress.compute(...).isComplete` вместо того, чтобы выписать порог цели. Это и есть починка после `fail` 21.08.2026, и она стоит здесь как образец, а не как история
+- `Flows/timer/TimerFlowView.swift:427` — `consequenceLine` спрашивает `PhaseProgress.compute(...).isComplete` вместо того, чтобы выписать порог цели. Это и есть починка после `fail` 21.08.2026, и она стоит здесь как образец, а не как история
 - `Features/meal/thunk/PickMealChipThunk.swift:30` — `MealChip.lastNightFloor` читается в сравнении ровно один раз
 - `Middleware/HistoryMiddleware.swift:50` — `minimumDuration`, одно сравнение; второе упоминание — пункт `ResumeFastThunk.justRecorded(_:)` в `Features/timer/NOTES.md`, не код
 - `Features/pro/OfferQualification.swift:12` — `minimumGoalFraction`, одно сравнение, и оно стоит внутри того же типа, где объявлена константа
@@ -709,7 +709,7 @@ static func isNearGoal(secondsLeft: Double) -> Bool {
 
 | # | Порог | Тела предиката |
 |---|---|---|
-| 12.1 | `EndFastState.overtimeNeutralThreshold` (`Features/endfast/EndFastState.swift:11`) | `Features/endfast/thunk/OpenEndFastThunk.swift:28` (`-secondsLeft >= …`) · `Flows/timer/TimerFlowView.swift:520` (`over >= …`) |
+| 12.1 | `EndFastState.overtimeNeutralThreshold` (`Features/endfast/EndFastState.swift:11`) | `Features/endfast/thunk/OpenEndFastThunk.swift:28` (`-secondsLeft >= …`) · `Flows/timer/TimerFlowView.swift:656` (`over >= …`) |
 
 Оба места отвечают на один вопрос — «пост зашёл в овертайм так далеко, что подбадривать больше нельзя» — и записывают его двумя разными выражениями от двух разных величин (`-secondsLeft` и `over`), что само по себе уже требует держать в голове, почему это одно и то же.
 
@@ -746,9 +746,9 @@ View, в которой положение элементов определяе
 |---|---|---|
 | `Features/timer/components/PhaseRing.swift:50` | `:50` | `trim` + `rotationEffect(-90°)` + головная точка через `sin`/`cos` (`:83-84`) |
 | `Features/timer/components/GoalMomentView.swift:26` | `:26` | праздничный оборот, `rotationEffect(-90 + sweepAngle)` (`:53`) |
-| `Features/timer/components/StreakBadge.swift:46` | `:46` | дуга серии; пин стоит на кольце, **не** на строке — счётчик рядом читается по направлению языка |
+| `Features/timer/components/StreakBadge.swift:47` | `:46` | дуга серии; пин стоит на кольце, **не** на строке — счётчик рядом читается по направлению языка |
 | `Features/history/components/PhaseRingMini.swift:41` | `:41` | мини-кольцо строки истории |
-| `Features/pro/PaywallView.swift:426` | `:426` | спиннер покупки, `rotationEffect(.degrees(angle))` |
+| `Features/pro/PaywallView.swift:482` | `:426` | спиннер покупки, `rotationEffect(.degrees(angle))` |
 
 `StreakBadge` стоит в этом списке как образец **области** пина: он поставлен на 22pt-кольцо, а не на ряд вокруг него. Пин, поднятый на экран, сломал бы направление чтения всему, что на нём есть.
 
@@ -784,7 +784,7 @@ grep -rnE "cos\(|sin\(" IFApp --include='*.swift'
 **Следуют: 2.**
 
 - `Features/endfast/EndFastState.swift` — образцовая форма. Подсостояние шторки **и есть** `pending`: `endTimestamp` живёт в нём, `.opened` его заводит, чипы и степпер правят его, `.closed` чистит целиком (`EndFastReducer.swift:42-43`, `newState = EndFastState()`). Подтверждённое значение лежит в `TimerState` и не трогается ничем, кроме `ConfirmEndFastThunk`
-- `Features/timer/sheets/PlanEditorSheet.swift:19` — `@State private var draftHours: Int?`, и `shown` (`:34`) читает `draftHours ?? plan`. Черновик локальный, в стор он попадает только через `confirmPlan` (`Flows/timer/TimerFlowView.swift:393`). Форма та же, слой другой — и это ровно то, о чём молчит абзац выше
+- `Features/timer/sheets/PlanEditorSheet.swift:20` — `@State private var draftHours: Int?`, и `shown` (`:53`) читает `draftHours ?? plan`. Черновик локальный, в стор он попадает только через `confirmPlan` (`Flows/timer/TimerFlowView.swift:493`). Форма та же, слой другой — и это ровно то, о чём молчит абзац выше
 
 **Нарушают: 1.**
 
@@ -829,9 +829,9 @@ grep -rn "restorePoint\|snapshot\|revert\|rollback" IFApp --include='*.swift'
 **Зачем.** Файл с несколькими сущностями находится по имени только одной из них: остальные ищут грепом или не находят вовсе. Правка одной сущности в общем файле — это дифф, задевающий соседей, и ревью вынуждено читать чужой код, чтобы убедиться, что его не тронули. Так `TimerFlowView.swift` дорос до 900 с лишним строк, в которых жили экран, пропсы, ключ предпочтений и производные домена (часть из них при разводе уехала в домен — `1f6d67a`), а `NOTES.md` нельзя было привязать к файлу, потому что у файла не было одного предмета. Правило «приватное — рядом с пользователем» существует ровно затем, чтобы разнос по файлам не стал поводом открыть то, что открывать не надо: видимость — решение про API, а не про раскладку.
 
 **Следуют** (замер 14.11.2026, после фикса Sunnah `6a139b9`; в `IFApp/` 210 файлов):
-- `Flows/` — **16 из 16** файлов держат ровно одну верхнеуровневую декларацию: 6 экранов, 6 `+Props`, `TimerFlowView+FooterHeightKey`, `HistoryFlowView+InteractivePopGesture`, `+SwipeToDeleteRow`, `+HorizontalRowPan`. Вложенных типов в самих `<View>.swift` — 0. Пропсы вложенным `Props` — **6 из 6** экранов.
-- Вне `Flows/` — **189 из 194** файлов держат не больше одной неприватной сущности; остальные пять — исключения ниже. Редьюсеры в своих файлах — **9 из 9**.
-- Extension чужого типа по конвенции — 6 файлов: `DesignSystem/Color+Hex.swift`, `Font+Typography.swift`, `View+Tracking.swift`, `Extensions/Int+Extensions.swift`, `TimeInterval+Extensions.swift`, `Features/pro/AppState+OfferPhase.swift`.
+- `Flows/` — **19 из 19** файлов держат ровно одну верхнеуровневую декларацию: 6 экранов, 6 `+Props`, `TimerFlowView+FooterHeightKey`, `+RingAnchorKey`, `HistoryFlowView+InteractivePopGesture`, `+SwipeToDeleteRow`, `+HorizontalRowPan`, `+FocusRequest`, `+Presentation` (пересчитано 27.11.2026, IF-101: +2 вложенных типа истории; `+RingAnchorKey` в прежнем счёте пропущен). Вложенных типов в самих `<View>.swift` — 0. Пропсы вложенным `Props` — **6 из 6** экранов.
+- Вне `Flows/` — **217 из 222** файлов держат не больше одной неприватной сущности; остальные пять — исключения ниже. Редьюсеры в своих файлах — **9 из 9**.
+- Extension чужого типа по конвенции — 10 файлов: `DesignSystem/Color+Hex.swift`, `Font+Typography.swift`, `View+Tracking.swift`, `View+ContentWidth.swift`, `View+FloatingColumnCard.swift`, `ThemeTokens+ColumnScrim.swift`, `EnvironmentValues+HistoryIsBeside.swift` (последние три — IF-101, 27.11.2026), `Extensions/Int+Extensions.swift`, `TimeInterval+Extensions.swift`, `Features/pro/AppState+OfferPhase.swift`.
 
 **Нарушают: 0.** На момент формулировки их было два, оба в фиче Sunnah, которую рефактор IF-87 обошёл; закрыты тем же заходом (`6a139b9`):
 
@@ -1718,7 +1718,7 @@ missing compliance и привязка билда впервые случатс�
 
 Из `TimerFlowView` — 36 сырых `dispatch(SomeAction.x)` против 19 `dispatch(SomeThunk())` (пересчитано 22.08.2026; было 26 против 13 — соотношение держится, выросли обе стороны). Различие в целом логичное (тханк там, где надо прочитать состояние или часы), но нигде не записано, поэтому граница держится на вкусе автора.
 
-Отдельная деталь: вью местами диспатчит **пары** экшенов, воспроизводя логику, которая в другом месте живёт в тханке — `TimerFlowView:320-321` и `:537-538` делают `TimerAction.eatingEnded` + `MealAction.cleared`, а `ResetFastThunk:19-20` делает ровно `TimerAction.reset` + `MealAction.cleared` (номера пересняты 22.11.2026, IF-89, — у `eatingEnded` с тех пор есть `reason:`; до того — 22.08.2026 и 07.08.2026).
+Отдельная деталь: вью местами диспатчит **пары** экшенов, воспроизводя логику, которая в другом месте живёт в тханке — `TimerFlowView:418-419` и `:673-674` делают `TimerAction.eatingEnded` + `MealAction.cleared`, а `ResetFastThunk:19-20` делает ровно `TimerAction.reset` + `MealAction.cleared` (номера пересняты 22.11.2026, IF-89, — у `eatingEnded` с тех пор есть `reason:`; до того — 22.08.2026 и 07.08.2026).
 
 **Выбор:** либо «вью диспатчит один экшен или один тханк, пара — всегда тханк», либо «сырой экшен из вью нормален, пары тоже».
 
@@ -1922,7 +1922,7 @@ missing compliance и привязка билда впервые случатс�
 
 ### 26.07.2026 — Dynamic Type ограничен сверху на `xxLarge`
 
-`Flows/app/AppFlowView.swift:33` — `.dynamicTypeSize(...DynamicTypeSize.xxLarge)` (строка пересчитана 14.11.2026 после выноса `AppFlowView.Props` в свой файл, IF-87; до того — 06.08.2026, файл вырос: в нём теперь ещё и хост оффера с его тинтом).
+`Flows/app/AppFlowView.swift:37` — `.dynamicTypeSize(...DynamicTypeSize.xxLarge)` (строка пересчитана 14.11.2026 после выноса `AppFlowView.Props` в свой файл, IF-87; до того — 06.08.2026, файл вырос: в нём теперь ещё и хост оффера с его тинтом).
 
 **Что держит.** Центр таймера — фиксированный круг 232pt с фиксированным слотом подписи 176×40, кнопки футера тоже фиксированной ширины. `Font.custom` масштабируется системным размером текста, и на больших размерах текст перерастает контейнеры, которые не двигаются: «Закривається о 20:00» обрезается до «Закриваєтьс…» прямо внутри круга.
 
@@ -1954,7 +1954,7 @@ missing compliance и привязка билда впервые случатс�
 
 **Правило (не инвариант — случай в кодовой базе один).** Экран, в который есть вход больше чем с одного флоу, презентуется из **ближайшего общего предка** этих флоу, а не из одного из них. В корне z-порядок и сохранение состояния экрана под оффером получаются конструкцией, а не кодом, который надо тестировать.
 
-**Оговорка — дописано 06.08.2026.** «Получается конструкцией» верно ровно для **push-навигации**: таймер и история лежат в одном `NavigationStack`, поэтому оверлей корня накрывает обе. `sheet` и `fullScreenCover` в это z-пространство не входят — системная презентация живёт над всем хостящим контроллером, и оверлей предка её не накрывает. Третий вход в оффер — как раз такой: шторка About. Порядок там держится **кодом** — строкой `showSources = false` в `Flows/timer/TimerFlowView.swift:64` (`onChange(of: props.offerOpen)`, номер переснят 22.11.2026, IF-89; до того — 14.11.2026 после выноса `Props` в свой файл, IF-87), без которой оффер открылся бы под шторкой, с которой его позвали. То есть правило снимает вопрос z-порядка для push и не снимает его для презентаций: презентованный экран обязан закрываться явно, и эта строка — самое хрупкое место конструкции.
+**Оговорка — дописано 06.08.2026.** «Получается конструкцией» верно ровно для **push-навигации**: таймер и история лежат в одном `NavigationStack`, поэтому оверлей корня накрывает обе. `sheet` и `fullScreenCover` в это z-пространство не входят — системная презентация живёт над всем хостящим контроллером, и оверлей предка её не накрывает. Третий вход в оффер — как раз такой: шторка About. Порядок там держится **кодом** — строкой `showSources = false` в `Flows/timer/TimerFlowView.swift:95` (`onChange(of: props.offerOpen)`, номер переснят 22.11.2026, IF-89; до того — 14.11.2026 после выноса `Props` в свой файл, IF-87), без которой оффер открылся бы под шторкой, с которой его позвали. То есть правило снимает вопрос z-порядка для push и не снимает его для презентаций: презентованный экран обязан закрываться явно, и эта строка — самое хрупкое место конструкции.
 
 **Цена, названная заранее.** Тинт оффера (`offerPhaseColor`) — производная от состояния таймера, и корню она тоже нужна. Копия в корне была бы ровно тем случаем, о котором пункт 8; поэтому определение переехало на `TimerScreenProps` (с 14.11.2026, IF-87 — `TimerFlowView.Props` в `Flows/timer/TimerFlowView+Props.swift`) и читается обоими хостами. В экшен `offerOpened` тинт не кладётся: результат чтения часов в аргументе экшена — нарушение пункта 6 буквально.
 
@@ -1970,7 +1970,7 @@ missing compliance и привязка билда впервые случатс�
 
 По codegraph — 0 вызовов:
 
-- `IFApp/Extensions/TimeInterval+Extensions.swift` целиком (`timeString`, `hours`, `minutes`, `seconds`) и `IFApp/Extensions/Int+Extensions.swift` целиком (`minTimeInterval`; вынесен из первого файла 14.11.2026, IF-87)
+- `IFApp/Extensions/TimeInterval+Extensions.swift` — `timeString`, `hours`, `minutes`, `seconds` (живой в файле с IF-101 только `clockNumerals`) и `IFApp/Extensions/Int+Extensions.swift` целиком (`minTimeInterval`; вынесен из первого файла 14.11.2026, IF-87)
 - `IFApp/Resources/BorderedButtonStyle.swift` — `BorderedButtonStyle` (файл назывался `Styles.swift`, переименован по типу 14.11.2026, IF-87)
 - `IFApp/NotificationManager.swift` — `scheduleNotification(after:title:body:)`
 

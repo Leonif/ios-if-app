@@ -14,11 +14,15 @@ struct EatingWindowCard: View {
     let remaining: TimeInterval
     let closesAt: String
     let theme: ThemeTokens
+    var diameter: CGFloat = 232
+    var valueSize: CGFloat = 42
 
     var body: some View {
         WindowCard(overline: strings.Timer.eatingWindow,
                    overlineMarked: true,
                    value: hourMinuteSecond(remaining),
+                   diameter: diameter,
+                   valueSize: valueSize,
                    theme: theme) {
             Text(strings.Timer.closesAt(closesAt))
                 .font(.hanken(16, .semibold))
@@ -30,10 +34,14 @@ struct EatingWindowCard: View {
 struct EatingOverCard: View {
     let sinceClose: TimeInterval
     let theme: ThemeTokens
+    var diameter: CGFloat = 232
+    var valueSize: CGFloat = 42
 
     var body: some View {
         WindowCard(overline: strings.Timer.windowClosed,
                    value: hourMinuteSecond(sinceClose),
+                   diameter: diameter,
+                   valueSize: valueSize,
                    theme: theme) {
             Text(strings.Timer.fastingSoFar)
                 .font(.hanken(14, .regular))
@@ -46,6 +54,8 @@ private struct WindowCard<Caption: View>: View {
     let overline: String
     var overlineMarked = false
     let value: String
+    let diameter: CGFloat
+    let valueSize: CGFloat
     let theme: ThemeTokens
     @ViewBuilder let caption: Caption
     @State private var haloDimmed = false
@@ -70,7 +80,7 @@ private struct WindowCard<Caption: View>: View {
                 .accessibilityLabel(Text(overline))
 
             Text(value)
-                .font(.bricolage(42))
+                .font(.bricolage(valueSize))
                 .monospacedDigit()
                 .foregroundColor(theme.ink)
                 .lineLimit(1)
@@ -82,7 +92,7 @@ private struct WindowCard<Caption: View>: View {
                 .minimumScaleFactor(0.75)
                 .frame(width: 176, height: 40)
         }
-        .frame(width: 232, height: 232)
+        .frame(width: diameter, height: diameter)
         .background(
             ZStack {
                 Circle()

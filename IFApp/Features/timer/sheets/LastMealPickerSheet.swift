@@ -19,6 +19,7 @@ struct LastMealPickerSheet: View {
     let onExactTime: (Date) -> Void
     let onConfirm: () -> Void
     let onClose: () -> Void
+    var column: ColumnFrame?
 
     @State private var showExactPicker = false
     @State private var exactDate = Date()
@@ -30,20 +31,31 @@ struct LastMealPickerSheet: View {
     private let tightGap: CGFloat = 8
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            Color(.sRGB, red: 24/255, green: 20/255, blue: 14/255, opacity: 0.22)
+        ZStack(alignment: column == nil ? .bottom : .bottomLeading) {
+            scrim
                 .ignoresSafeArea()
                 .onTapGesture(perform: onClose)
 
-            card
-                .padding(.horizontal, 18)
-                .contentWidth()
-                .padding(.bottom, 20)
+            if let column {
+                card
+                    .columnPlacement(column, bottomInset: 0)
+            } else {
+                card
+                    .padding(.horizontal, 18)
+                    .contentWidth()
+                    .padding(.bottom, 20)
+            }
         }
         .ignoresSafeArea(.container, edges: .bottom)
         .transition(.opacity)
         .sheet(isPresented: $showExactPicker) { exactTimeSheet }
     }
+
+    private var scrim: Color {
+        column == nil ? Color(.sRGB, red: 24/255, green: 20/255, blue: 14/255, opacity: 0.22) : theme.columnScrim
+    }
+
+    private var cardRadius: CGFloat { column == nil ? 26 : ContentLayout.sheetCornerRadius }
 
     private var card: some View {
         VStack(spacing: 0) {
@@ -113,9 +125,9 @@ struct LastMealPickerSheet: View {
         }
         .padding(18)
         .background(
-            RoundedRectangle(cornerRadius: 26)
+            RoundedRectangle(cornerRadius: cardRadius)
                 .fill(theme.sheetBg)
-                .overlay(RoundedRectangle(cornerRadius: 26).stroke(theme.surfaceLine, lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: cardRadius).stroke(theme.surfaceLine, lineWidth: 1))
                 .shadow(color: theme.cardShadow, radius: 30, x: 0, y: 12)
         )
     }
