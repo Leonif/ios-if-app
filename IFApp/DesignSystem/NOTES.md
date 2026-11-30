@@ -35,6 +35,7 @@ Why the tokens, type and shared controls are the way they are. Values come from 
 
 - `Typography.timerNumerals` — timer numerals must be tabular: apply `.monospacedDigit()` at the call site.
 - `Typography.timerSeconds` — the dimmed `:SS` suffix beside the elapsed H:MM.
+- `Typography.timerNumeralsSize` / `.timerSecondsSize` — the point sizes behind the two fonts, named because the one-column timer scales them with a fitted ring; a scale written against copies of the numbers would keep compiling after the token moved.
 - `Typography.statOverline` — uppercase, with tracking .13em applied at the call site (`overlineTracking`).
 
 ## Font+Typography.swift

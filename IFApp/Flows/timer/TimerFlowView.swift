@@ -9,6 +9,10 @@ import Redux
 
 struct TimerFlowView: View {
     private let store: Store<AppState>
+    private static let phoneRing: CGFloat = 280
+    private static let phoneRingFloor: CGFloat = 180
+    private static let phoneStartButton: CGFloat = 154
+
     private let wide: WideLayout?
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -166,7 +170,7 @@ struct TimerFlowView: View {
 
         let isWide = wide != nil
         let large = WideMetrics.isLarge(dynamicTypeSize)
-        let baseRing: CGFloat = isWide ? (large ? WideMetrics.ringLarge : WideMetrics.ring) : 280
+        let baseRing: CGFloat = isWide ? (large ? WideMetrics.ringLarge : WideMetrics.ring) : Self.phoneRing
         let showsStrip = isWide && state == .complete
 
         GeometryReader { proxy in
@@ -176,8 +180,10 @@ struct TimerFlowView: View {
             let headerGap: CGFloat = 24
             let ringInset: CGFloat = state == .eating || state == .eatingOver || showsStrip ? 0 : WideMetrics.ringStroke / 2
             let contentTop: CGFloat = isWide ? WideMetrics.ringTop - 6 + ringInset : headerTop + headerHeight + headerGap
-            let ring = isWide
-                ? fittedRing(base: baseRing, viewport: proxy.size.height + insets.bottom, contentTop: contentTop)
+            let widerThanPhone = proxy.size.width + insets.leading + insets.trailing > ContentLayout.maxWidth
+            let ring = isWide || widerThanPhone
+                ? fittedRing(base: baseRing, floor: isWide ? WideMetrics.ringLarge : Self.phoneRingFloor,
+                             viewport: proxy.size.height + insets.bottom, contentTop: contentTop)
                 : baseRing
             let contentSide: CGFloat = isWide ? WideMetrics.contentSide : 24
             let chromeSide: CGFloat = isWide ? 0 : 24
@@ -232,7 +238,7 @@ struct TimerFlowView: View {
                                                        sweepAngle: goalSweepAngle, sweepOpacity: goalSweepOpacity,
                                                        theme: theme, diameter: ring)
                                     }
-                                    ringCenter(state: state, elapsed: elapsed, progress: progress, theme: theme)
+                                    ringCenter(state: state, elapsed: elapsed, progress: progress, ring: ring, theme: theme)
                                 }
                                 .anchorPreference(key: RingAnchorKey.self, value: .bounds) { $0 }
                                 .padding(.vertical, 6)
@@ -327,11 +333,11 @@ struct TimerFlowView: View {
     // MARK: - Ring center
 
     @ViewBuilder
-    private func ringCenter(state: TimerScreenState, elapsed: TimeInterval, progress: PhaseProgress, theme: ThemeTokens) -> some View {
-        let numerals = ringNumerals
+    private func ringCenter(state: TimerScreenState, elapsed: TimeInterval, progress: PhaseProgress, ring: CGFloat, theme: ThemeTokens) -> some View {
+        let numerals = ringNumerals(ring: ring)
         switch state {
         case .idle:
-            RingCenterIdle(theme: theme, diameter: startButtonDiameter,
+            RingCenterIdle(theme: theme, diameter: startButtonDiameter(ring: ring),
                            onStart: { store.dispatch(TimerAction.startFastTapped) })
         case .active:
             RingCenterActive(elapsed: elapsed, phase: progress.phase, theme: theme,
@@ -346,22 +352,27 @@ struct TimerFlowView: View {
         }
     }
 
-    private var ringNumerals: (hm: Font, ss: Font) {
-        guard wide != nil else { return (Typography.timerNumerals, Typography.timerSeconds) }
+    private func ringNumerals(ring: CGFloat) -> (hm: Font, ss: Font) {
+        guard wide != nil else {
+            guard ring < Self.phoneRing else { return (Typography.timerNumerals, Typography.timerSeconds) }
+            let scale = ring / Self.phoneRing
+            return (.bricolage(floor(Typography.timerNumeralsSize * scale)),
+                    .bricolage(floor(Typography.timerSecondsSize * scale)))
+        }
         let large = WideMetrics.isLarge(dynamicTypeSize)
         return (.bricolage(large ? WideMetrics.numeralsLarge : WideMetrics.numerals),
                 .bricolage(large ? WideMetrics.secondsLarge : WideMetrics.seconds))
     }
 
-    private func fittedRing(base: CGFloat, viewport: CGFloat, contentTop: CGFloat) -> CGFloat {
+    private func fittedRing(base: CGFloat, floor least: CGFloat, viewport: CGFloat, contentTop: CGFloat) -> CGFloat {
         guard middleHeight > 0 else { return base }
         let rest = middleHeight - middleRing - timelineHeight
         let room = floor(viewport - contentTop - 12 - footerHeight - rest)
-        return min(base, max(WideMetrics.ringLarge, room))
+        return min(base, max(least, room))
     }
 
-    private var startButtonDiameter: CGFloat {
-        guard wide != nil else { return 154 }
+    private func startButtonDiameter(ring: CGFloat) -> CGFloat {
+        guard wide != nil else { return floor(Self.phoneStartButton * min(ring, Self.phoneRing) / Self.phoneRing) }
         return WideMetrics.isLarge(dynamicTypeSize) ? WideMetrics.startButtonLarge : WideMetrics.startButton
     }
 

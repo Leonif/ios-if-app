@@ -6,8 +6,10 @@
 import SwiftUI
 
 enum Typography {
-    static let timerNumerals = Font.bricolage(66)
-    static let timerSeconds = Font.bricolage(29)
+    static let timerNumeralsSize: CGFloat = 66
+    static let timerSecondsSize: CGFloat = 29
+    static let timerNumerals = Font.bricolage(timerNumeralsSize)
+    static let timerSeconds = Font.bricolage(timerSecondsSize)
     static let completeNumerals = Font.bricolage(50)
     static let screenTitle = Font.bricolage(19)
     static let sheetTitle = Font.bricolage(20)
