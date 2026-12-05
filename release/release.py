@@ -15,7 +15,8 @@ Steps, each also runnable on its own:
 
 One more step runs only on its own, never as part of `all`:
 
-    screenshots  replace the 6.7" iPhone screenshot set of every locale
+    screenshots  replace one screenshot set of every locale: 6.7" iPhone by
+                 default, iPhone Duo with --display APP_IPHONE_DUO
 
 There is no submit step, and adding one is not an oversight to be corrected. The
 owner presses Submit for Review; the pipeline stops one step short of it on
@@ -61,7 +62,14 @@ DEFAULT_PACK = (REPO.parent / "wiki/raw/2026-08-18_store-pack-1.5.1.md")
 # set with --shots.
 DEFAULT_SHOTS = (REPO.parent / "wiki/raw/2026-11-15_screenshots-IF-77-final")
 DEFAULT_SHOTS_VERSION = "1.5.3"
-SHOT_SIZE = (1290, 2796)
+# Display type -> its poses in upload order, each (subfolder, exact size). A pose
+# with no subfolder reads the locale folders straight from the set root. Duo has
+# one slot of up to ten frames for both screens: inner (open) 01..05, then outer
+# (closed) 01..05. The default set above is a 6.7" set; Duo has none.
+SHOT_DISPLAYS = {
+    ascmod.SCREENSHOT_DISPLAY_TYPE: [("", (1290, 2796))],
+    "APP_IPHONE_DUO": [("open", (2853, 2007)), ("closed", (1398, 2034))],
+}
 SHOT_NAMES = [f"{i:02d}.png" for i in range(1, 6)]
 SHOT_WAIT_SECONDS = 600
 WORK = Path("/tmp/if24-release")
@@ -512,10 +520,16 @@ def png_info(path: Path) -> tuple[int, int, bool]:
 
 
 def load_shots(args) -> dict:
-    """{asc locale: [(path, size, md5), ...] in 01..05 order}, every file checked.
+    """{asc locale: [(path, name, size, md5), ...] in upload order}, every file checked.
 
+    `name` is what the frame is called in App Store Connect after the locale
+    prefix: `01.png` for 6.7", `open-01.png` / `closed-01.png` for Duo, so every
+    frame of a set has its own and the read-back can check order by it.
     Nothing here talks to App Store Connect, so it runs in full on a dry run too.
     """
+    poses = SHOT_DISPLAYS[args.display]
+    if args.display != ascmod.SCREENSHOT_DISPLAY_TYPE and not args.shots:
+        die(f"{args.display} has no default screenshot set. Pass --shots.")
     shots_dir = Path(args.shots) if args.shots else DEFAULT_SHOTS
     if not args.shots and args.version != DEFAULT_SHOTS_VERSION:
         die(f"the default screenshot set {DEFAULT_SHOTS.name} was made for "
@@ -530,57 +544,75 @@ def load_shots(args) -> dict:
         die("SHOTS_TO_ASC and PACK_TO_ASC in release/asc.py name different "
             "App Store Connect locales. Fix the tables, not the run.")
 
-    folders = sorted(d.name for d in shots_dir.iterdir() if d.is_dir())
-    unknown = sorted(set(folders) - set(ascmod.SHOTS_TO_ASC))
-    missing = sorted(set(ascmod.SHOTS_TO_ASC) - set(folders))
-    if unknown:
-        die(f"{shots_dir.name} has folders with no App Store Connect mapping: "
-            f"{unknown}. Add them to SHOTS_TO_ASC in release/asc.py.")
-    if missing:
-        die(f"{shots_dir.name} is missing locales the app ships: {missing}.")
+    subdirs = {pose for pose, _ in poses if pose}
+    if subdirs:
+        found = {d.name for d in shots_dir.iterdir() if d.is_dir()}
+        if found != subdirs:
+            die(f"{shots_dir.name} must hold exactly the folders "
+                f"{sorted(subdirs)} for {args.display}, has {sorted(found)}.")
 
     bad, out = [], {}
-    for folder in sorted(ascmod.SHOTS_TO_ASC):
-        pngs = sorted(p.name for p in (shots_dir / folder).glob("*.png"))
-        if pngs != SHOT_NAMES:
-            bad.append(f"{folder}: has {pngs or 'no PNG'}, want exactly "
-                       f"{SHOT_NAMES[0]}..{SHOT_NAMES[-1]}")
-            continue
-        files = []
-        for name in SHOT_NAMES:
-            path = shots_dir / folder / name
-            w, h, alpha = png_info(path)
-            if (w, h) != SHOT_SIZE:
-                bad.append(f"{folder}/{name}: {w}x{h}, want "
-                           f"{SHOT_SIZE[0]}x{SHOT_SIZE[1]}")
-            if alpha:
-                bad.append(f"{folder}/{name}: has an alpha channel")
-            data = path.read_bytes()
-            files.append((path, len(data), hashlib.md5(data).hexdigest()))
-        out[ascmod.SHOTS_TO_ASC[folder]] = files
+    for pose, size in poses:
+        root = shots_dir / pose
+        where = f"{shots_dir.name}/{pose}" if pose else shots_dir.name
+        folders = sorted(d.name for d in root.iterdir() if d.is_dir())
+        unknown = sorted(set(folders) - set(ascmod.SHOTS_TO_ASC))
+        missing = sorted(set(ascmod.SHOTS_TO_ASC) - set(folders))
+        if unknown:
+            duo = {p for p, _ in SHOT_DISPLAYS["APP_IPHONE_DUO"]}
+            hint = ("This is an iPhone Duo set: pass --display APP_IPHONE_DUO."
+                    if set(unknown) == duo else
+                    "Add them to SHOTS_TO_ASC in release/asc.py.")
+            die(f"{where} has folders with no App Store Connect mapping: "
+                f"{unknown}. {hint}")
+        if missing:
+            die(f"{where} is missing locales the app ships: {missing}.")
+
+        prefix = f"{pose}/" if pose else ""
+        for folder in sorted(ascmod.SHOTS_TO_ASC):
+            pngs = sorted(p.name for p in (root / folder).glob("*.png"))
+            if pngs != SHOT_NAMES:
+                bad.append(f"{prefix}{folder}: has {pngs or 'no PNG'}, want "
+                           f"exactly {SHOT_NAMES[0]}..{SHOT_NAMES[-1]}")
+                continue
+            files = out.setdefault(ascmod.SHOTS_TO_ASC[folder], [])
+            for name in SHOT_NAMES:
+                path = root / folder / name
+                w, h, alpha = png_info(path)
+                if (w, h) != size:
+                    bad.append(f"{prefix}{folder}/{name}: {w}x{h}, want "
+                               f"{size[0]}x{size[1]}")
+                if alpha:
+                    bad.append(f"{prefix}{folder}/{name}: has an alpha channel")
+                data = path.read_bytes()
+                files.append((path, f"{pose}-{name}" if pose else name,
+                              len(data), hashlib.md5(data).hexdigest()))
     if bad:
         die("screenshot set failed preflight:\n  " + "\n  ".join(bad))
-    ok(f"{shots_dir.name}: {len(out)} locales x {len(SHOT_NAMES)}, "
-       f"{SHOT_SIZE[0]}x{SHOT_SIZE[1]} PNG, no alpha")
+    sizes = " + ".join(f"{pose + ' ' if pose else ''}{w}x{h}"
+                       for pose, (w, h) in poses)
+    ok(f"{shots_dir.name}: {len(out)} locales x {len(SHOT_NAMES) * len(poses)}, "
+       f"{sizes} PNG, no alpha")
     return out
 
 
-def _replace_shot_set(client, loc_id: str, asc_locale: str, files) -> str:
-    """Empty the locale's 6.7" set and fill it with `files`. Returns the set id."""
-    shot_set = client.screenshot_set(loc_id)
+def _replace_shot_set(client, loc_id: str, asc_locale: str, display: str,
+                      files) -> str:
+    """Empty the locale's `display` set and fill it with `files`. Returns the set id."""
+    shot_set = client.screenshot_set(loc_id, display)
     set_id = shot_set["id"] if shot_set else \
-        client.create_screenshot_set(loc_id)["id"]
+        client.create_screenshot_set(loc_id, display)["id"]
     # Emptied first: a set holds at most ten, and a re-run after a half-finished
     # one must not end up with the old frames plus the new.
     for old in client.screenshots(set_id):
         client.delete_screenshot(old["id"])
 
     ids = []
-    for path, size, md5 in files:
+    for path, name, size, md5 in files:
         data = path.read_bytes()
         if hashlib.md5(data).hexdigest() != md5:
             die(f"{path} changed since preflight")
-        shot = client.reserve_screenshot(set_id, f"{asc_locale}-{path.name}", size)
+        shot = client.reserve_screenshot(set_id, f"{asc_locale}-{name}", size)
         client.upload_parts(shot["attributes"]["uploadOperations"], data)
         client.commit_screenshot(shot["id"], md5)
         ids.append(shot["id"])
@@ -609,7 +641,7 @@ def _replace_shot_set(client, loc_id: str, asc_locale: str, files) -> str:
 
 
 def step_screenshots(client, args):
-    step(f"Screenshots for {args.version} ({ascmod.SCREENSHOT_DISPLAY_TYPE})")
+    step(f"Screenshots for {args.version} ({args.display})")
     shots = load_shots(args)
 
     # Read-only from here until the plan is printed. The version and its
@@ -635,13 +667,13 @@ def step_screenshots(client, args):
 
     for asc_locale, files in sorted(shots.items()):
         loc = locs.get(asc_locale)
-        shot_set = client.screenshot_set(loc["id"]) if loc else None
+        shot_set = client.screenshot_set(loc["id"], args.display) if loc else None
         old = client.screenshots(shot_set["id"]) if shot_set else []
         where = (f"set {shot_set['id']}" if shot_set
                  else "new set" if loc else "no localization yet")
         say(f"{asc_locale}: {where} — replace {len(old)} with {len(files)}")
-        for path, size, md5 in files:
-            say(f"    {path.parent.name}/{path.name}  {size:>9,} B  md5 {md5}")
+        for path, name, size, md5 in files:
+            say(f"    {path.parent.name}/{name}  {size:>9,} B  md5 {md5}")
 
     if args.dry_run:
         n = sum(len(f) for f in shots.values())
@@ -654,7 +686,7 @@ def step_screenshots(client, args):
     for asc_locale, files in sorted(shots.items()):
         try:
             done[asc_locale] = _replace_shot_set(
-                client, locs[asc_locale]["id"], asc_locale, files)
+                client, locs[asc_locale]["id"], asc_locale, args.display, files)
         except ascmod.ASCError as exc:
             die(f"{asc_locale}: {exc}\n  Re-running `screenshots` is safe: it "
                 "empties the set and uploads again.")
@@ -663,28 +695,34 @@ def step_screenshots(client, args):
     # Read back through a fresh lookup of the set, not the ids collected above.
     step("Screenshots read back")
     bad = []
-    say(f"{'locale':<8} {'count':>5}  {'order':<20} state")
+    # As wide as the names of the frames sent, never narrower than the 6.7" table.
+    width = max(20, *(len(" ".join(n.removesuffix(".png") for _, n, _, _ in f))
+                      for f in shots.values()))
+    say(f"{'locale':<8} {'count':>5}  {'order':<{width}} state")
     for asc_locale, files in sorted(shots.items()):
-        shot_set = client.screenshot_set(locs[asc_locale]["id"])
+        shot_set = client.screenshot_set(locs[asc_locale]["id"], args.display)
         got = client.screenshots(shot_set["id"]) if shot_set else []
-        names = [(g["attributes"].get("fileName") or "?").rsplit("-", 1)[-1][:2]
-                 for g in got]
+        # Order is checked on the whole name after the locale prefix, so the two
+        # `01` frames of a Duo set (open-01, closed-01) cannot pass for each other.
+        names = [(g["attributes"].get("fileName") or "?")
+                 .removeprefix(f"{asc_locale}-").removesuffix(".png") for g in got]
         states = {(g["attributes"].get("assetDeliveryState") or {}).get("state")
                   for g in got}
         sums = [g["attributes"].get("sourceFileChecksum") for g in got]
-        say(f"{asc_locale:<8} {len(got):>5}  {' '.join(names):<20} "
+        say(f"{asc_locale:<8} {len(got):>5}  {' '.join(names):<{width}} "
             f"{','.join(sorted(s or '?' for s in states))}")
         if len(got) != len(files):
             bad.append(f"{asc_locale}: {len(got)} screenshots, want {len(files)}")
-        if names != [p.name[:2] for p, _, _ in files]:
+        if names != [n.removesuffix(".png") for _, n, _, _ in files]:
             bad.append(f"{asc_locale}: order {names}")
         if states != {"COMPLETE"}:
             bad.append(f"{asc_locale}: states {sorted(s or '?' for s in states)}")
-        if sums != [m for _, _, m in files]:
+        if sums != [m for _, _, _, m in files]:
             bad.append(f"{asc_locale}: checksums differ from the files sent")
     if bad:
         die("screenshot verification failed:\n  " + "\n  ".join(bad))
-    ok(f"{len(shots)} locales x {len(SHOT_NAMES)} read back: count, order, "
+    per_locale = len(next(iter(shots.values())))
+    ok(f"{len(shots)} locales x {per_locale} read back: count, order, "
        "state and checksum match")
 
 
@@ -719,7 +757,11 @@ def main():
     p.add_argument("--pack", default=str(DEFAULT_PACK), help="store pack markdown")
     p.add_argument("--shots", help="screenshot set: one folder per locale with "
                    f"01.png..05.png (default {DEFAULT_SHOTS.name}, "
-                   f"{DEFAULT_SHOTS_VERSION} only)")
+                   f"{DEFAULT_SHOTS_VERSION} only); for APP_IPHONE_DUO "
+                   "open/ and closed/ with that layout each, required")
+    p.add_argument("--display", choices=list(SHOT_DISPLAYS),
+                   default=ascmod.SCREENSHOT_DISPLAY_TYPE,
+                   help="screenshot set to replace (default %(default)s)")
     p.add_argument("--dry-run", action="store_true",
                    help="print every write instead of performing it")
     p.add_argument("--allow-dirty", action="store_true")

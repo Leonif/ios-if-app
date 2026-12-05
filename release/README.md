@@ -20,7 +20,7 @@ their own and are safe to repeat. `metadata` overwrites, `attach` rebinds, and
 | `archive` | yes | `xcodebuild archive` + export, signed for distribution |
 | `upload` | yes | sends the `.ipa`, waits for processing |
 | `attach` | yes | binds the build to the version |
-| `screenshots` | **no** | replaces the 6.7" iPhone screenshots of every locale, read back |
+| `screenshots` | **no** | replaces the 6.7" (or, with `--display`, iPhone Duo) screenshots of every locale, read back |
 | `status` | — | read-only: where the release stands |
 
 `screenshots` is left out of `all` on purpose — see "Screenshots" below.
@@ -139,7 +139,26 @@ It waits up to 10 minutes for every frame to reach `assetDeliveryState`
 `COMPLETE`, then fixes the order 01..05.
 
 **Read back** after all twelve: count, order, state and checksum per locale,
-printed as a table. Anything off fails the run.
+printed as a table. Anything off fails the run. Order is checked on the frame's
+App Store Connect name after the locale prefix (`en-GB-01.png` -> `01`).
+
+**iPhone Duo** is a second set, chosen with `--display APP_IPHONE_DUO`:
+
+```sh
+./release/release.py screenshots --version 1.5.5 --display APP_IPHONE_DUO \
+    --shots ../wiki/raw/2026-12-05_screenshots-IF-102-duo-final --dry-run
+```
+
+App Store Connect has one Duo slot (up to ten frames) for both screens, so a
+locale gets ten: `open/01..05` (inner display, exactly 2853x2007), then
+`closed/01..05` (outer display, exactly 1398x2034). The set is
+`<set>/open/<locale>/` and `<set>/closed/<locale>/`, the same twelve locale
+folders as above; stray files such as `README.md` or `widths.tsv` are ignored.
+There is no default Duo set, `--shots` is required. Frames are named
+`<locale>-open-01.png` / `<locale>-closed-01.png`, so the read-back tells the two
+`01` frames apart. Everything else — preflight, plan, emptying the set first,
+read-back — is the same as for 6.7". The table of the two sets is `SHOT_DISPLAYS`
+in `release.py`. The Duo run does not touch the 6.7" set, and the other way round.
 
 **Safe to repeat.** Every run empties the set first, so a run that died halfway
 leaves a locale with fewer frames, and the next run fixes it.

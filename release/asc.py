@@ -69,8 +69,9 @@ SHOTS_TO_ASC = {
     "ar": "ar-SA",
 }
 
-# 6.7" iPhone, 1290x2796. The only display type the pipeline touches: 6.5", 6.9"
-# and iPad sets on the same localization are left as they are.
+# 6.7" iPhone, 1290x2796: the default set. The other one the pipeline knows is
+# "APP_IPHONE_DUO" (release.py, SHOT_DISPLAYS); 6.5", 6.9" and iPad sets on the
+# same localization are left as they are.
 SCREENSHOT_DISPLAY_TYPE = "APP_IPHONE_67"
 
 
