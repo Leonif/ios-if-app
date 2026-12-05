@@ -197,6 +197,7 @@ Why the timer feature's code is the way it is. Read the section of a file before
 - `overtimeLabel(_:)` — M:SS under an hour, H:MM past one.
 - `RingCenterGoalReached` — the fast keeps ticking past the goal, so numerals stay live while a pill shows how far over the user is.
 - `RingCenterComplete` — the check is the app's only picture of "the goal was taken", so it is drawn only for a fast that took it; a fast ended at minute five must not get the same mark. A fast that fell short keeps label and numerals; the card below already says it does not count, so nothing repeats it here.
+- `RingCenterComplete.scale` — the check disc, its glyph and the numerals shrink with a fitted ring (1 at the 280pt ring), as the active numerals do: on a 180pt ring (the Duo outer display) 50pt numerals run into the stroke. The overline keeps its 12pt, it is narrow enough.
 - `RingCenterComplete.goalReached` — asked of `PhaseProgress`, where the predicate lives, not recomputed from `elapsed`.
 
 ## SegmentedControl.swift

@@ -38,6 +38,8 @@ struct TimerFlowView: View {
     @State private var middleHeight: CGFloat = 0
     @State private var middleRing: CGFloat = 0
     @State private var timelineHeight: CGFloat = 0
+    @State private var middleEditorial = true
+    @State private var editorialHeight: CGFloat = 0
 
     init(store: Store<AppState>, wide: WideLayout?) {
         self.store = store
@@ -181,10 +183,15 @@ struct TimerFlowView: View {
             let ringInset: CGFloat = state == .eating || state == .eatingOver || showsStrip ? 0 : WideMetrics.ringStroke / 2
             let contentTop: CGFloat = isWide ? WideMetrics.ringTop - 6 + ringInset : headerTop + headerHeight + headerGap
             let widerThanPhone = proxy.size.width + insets.leading + insets.trailing > ContentLayout.maxWidth
+            let viewport = proxy.size.height + insets.bottom
+            let ringFloor = isWide ? WideMetrics.ringLarge : Self.phoneRingFloor
             let ring = isWide || widerThanPhone
-                ? fittedRing(base: baseRing, floor: isWide ? WideMetrics.ringLarge : Self.phoneRingFloor,
-                             viewport: proxy.size.height + insets.bottom, contentTop: contentTop)
+                ? fittedRing(base: baseRing, floor: ringFloor, viewport: viewport, contentTop: contentTop)
                 : baseRing
+            let fitsCompleteEditorial = state == .complete && (isWide || widerThanPhone)
+            let showsEditorial = !fitsCompleteEditorial
+                || completeEditorialFits(strip: showsStrip, ringFloor: ringFloor,
+                                         viewport: viewport, contentTop: contentTop)
             let contentSide: CGFloat = isWide ? WideMetrics.contentSide : 24
             let chromeSide: CGFloat = isWide ? 0 : 24
 
@@ -244,8 +251,10 @@ struct TimerFlowView: View {
                                 .padding(.vertical, 6)
                             }
 
-                            EditorialSentence(text: editorial(state: state, progress: progress, elapsed: elapsed),
-                                              theme: theme)
+                            if showsEditorial {
+                                EditorialSentence(text: editorial(state: state, progress: progress, elapsed: elapsed),
+                                                  theme: theme)
+                            }
 
                             if state == .active, let next = progress.nextPhase {
                                 NextPhaseChip(next: next, secondsToNext: progress.secondsToNext, theme: theme)
@@ -278,9 +287,21 @@ struct TimerFlowView: View {
                     }
                 }
                 .frame(maxWidth: .infinity)
+                .background(alignment: .top) {
+                    if fitsCompleteEditorial {
+                        EditorialSentence(text: editorial(state: state, progress: progress, elapsed: elapsed),
+                                          theme: theme)
+                            .hidden()
+                            .accessibilityHidden(true)
+                            .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { height in
+                                editorialHeight = height + 20
+                            })
+                    }
+                }
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { height in
                     middleHeight = height
                     middleRing = ring
+                    middleEditorial = showsEditorial
                 })
                 .padding(.horizontal, contentSide)
                 .contentWidth()
@@ -311,12 +332,9 @@ struct TimerFlowView: View {
                     .padding(.bottom, isWide ? WideLayout.cardBottom : max(insets.bottom, 32))
                     .frame(maxWidth: .infinity)
                     .background(theme.backgroundBase)
-                    .background(GeometryReader { proxy in
-                        Color.clear.preference(key: FooterHeightKey.self, value: proxy.size.height)
+                    .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { height in
+                        footerHeight = height
                     })
-            }
-            .onPreferenceChange(FooterHeightKey.self) { height in
-                footerHeight = height
             }
             .ignoresSafeArea(.container, edges: .bottom)
         }
@@ -346,7 +364,8 @@ struct TimerFlowView: View {
             RingCenterGoalReached(elapsed: elapsed, goalSeconds: props.goalHours * 3600, theme: theme,
                                   numerals: numerals.hm, seconds: numerals.ss)
         case .complete:
-            RingCenterComplete(elapsed: elapsed, goalReached: progress.isComplete, theme: theme)
+            RingCenterComplete(elapsed: elapsed, goalReached: progress.isComplete, theme: theme,
+                               scale: wide == nil ? min(ring, Self.phoneRing) / Self.phoneRing : 1)
         case .eating, .eatingOver:
             EmptyView()
         }
@@ -369,6 +388,13 @@ struct TimerFlowView: View {
         let rest = middleHeight - middleRing - timelineHeight
         let room = floor(viewport - contentTop - 12 - footerHeight - rest)
         return min(base, max(least, room))
+    }
+
+    private func completeEditorialFits(strip: Bool, ringFloor: CGFloat, viewport: CGFloat, contentTop: CGFloat) -> Bool {
+        guard middleHeight > 0, editorialHeight > 0 else { return true }
+        let measured = strip ? middleHeight : middleHeight - middleRing - timelineHeight + ringFloor
+        let withoutEditorial = measured - (middleEditorial ? editorialHeight : 0)
+        return withoutEditorial + editorialHeight <= viewport - contentTop - 12 - footerHeight
     }
 
     private func startButtonDiameter(ring: CGFloat) -> CGFloat {

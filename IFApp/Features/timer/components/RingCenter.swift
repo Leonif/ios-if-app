@@ -127,16 +127,17 @@ struct RingCenterComplete: View {
     let elapsed: TimeInterval
     let goalReached: Bool
     let theme: ThemeTokens
+    var scale: CGFloat = 1
 
     var body: some View {
         VStack(spacing: 8) {
             if goalReached {
                 Circle()
                     .fill(theme.primaryButtonBg)
-                    .frame(width: 54, height: 54)
+                    .frame(width: floor(54 * scale), height: floor(54 * scale))
                     .overlay(
                         Image(systemName: "checkmark")
-                            .font(.system(size: 24, weight: .bold))
+                            .font(.system(size: floor(24 * scale), weight: .bold))
                             .foregroundColor(theme.primaryButtonText)
                     )
             }
@@ -147,7 +148,7 @@ struct RingCenterComplete: View {
                 .foregroundColor(theme.mut)
 
             Text(elapsed.clockNumerals)
-                .font(Typography.completeNumerals)
+                .font(scale < 1 ? .bricolage(floor(Typography.completeNumeralsSize * scale)) : Typography.completeNumerals)
                 .monospacedDigit()
                 .foregroundColor(theme.ink)
         }

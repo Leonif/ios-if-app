@@ -10,7 +10,8 @@ enum Typography {
     static let timerSecondsSize: CGFloat = 29
     static let timerNumerals = Font.bricolage(timerNumeralsSize)
     static let timerSeconds = Font.bricolage(timerSecondsSize)
-    static let completeNumerals = Font.bricolage(50)
+    static let completeNumeralsSize: CGFloat = 50
+    static let completeNumerals = Font.bricolage(completeNumeralsSize)
     static let screenTitle = Font.bricolage(19)
     static let sheetTitle = Font.bricolage(20)
     static let phaseName = Font.hanken(16, .semibold)
