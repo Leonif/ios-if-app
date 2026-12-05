@@ -18,7 +18,7 @@ struct MealScaleRibbon: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    @State private var offset: CGFloat = 0
+    @State private var offset: CGFloat
     @State private var dragAnchor: CGFloat? = nil
     @State private var lastTranslation: CGFloat = 0
     @State private var reported: Int = -1
@@ -36,6 +36,18 @@ struct MealScaleRibbon: View {
     private let fadeWidth: CGFloat = 28
     private let grabSlackTop: CGFloat = 10
     private let grabSlackBottom: CGFloat = 6
+
+    init(minutesAgo: Int, nowMinuteOfDay: Int, theme: ThemeTokens, a11yLabel: String, a11yValue: String,
+         onScrub: @escaping (Int) -> Void, onFeedback: @escaping (MealScrubFeedback) -> Void) {
+        self.minutesAgo = minutesAgo
+        self.nowMinuteOfDay = nowMinuteOfDay
+        self.theme = theme
+        self.a11yLabel = a11yLabel
+        self.a11yValue = a11yValue
+        self.onScrub = onScrub
+        self.onFeedback = onFeedback
+        _offset = State(initialValue: MealScale.position(ofMinutes: minutesAgo))
+    }
 
     private var blockHeight: CGFloat { dynamicTypeSize.isAccessibilitySize ? 68 : 60 }
     private var dirSign: CGFloat { layoutDirection == .rightToLeft ? -1 : 1 }
@@ -68,7 +80,6 @@ struct MealScaleRibbon: View {
             let target = direction == .increment ? minutesAgo + step : minutesAgo - step
             onScrub(MealScale.snap(max(0, min(MealScale.maxMinutes, target))))
         }
-        .onAppear { offset = MealScale.position(ofMinutes: minutesAgo) }
         .onChange(of: minutesAgo) { _, new in
             guard dragAnchor == nil else { return }
             let target = MealScale.position(ofMinutes: new)

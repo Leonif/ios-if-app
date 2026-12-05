@@ -152,6 +152,7 @@ Why the timer feature's code is the way it is. Read the section of a file before
 - `MealScaleRibbon` — a real timeline longer than the screen under a fixed marker; midnights are drawn on it, so "I ate at ten last night" is a scroll past one marked line rather than a separate date control. Geometry lives in `MealScale`; this file draws it and reads the finger.
 - `MealScaleRibbon.nowMinuteOfDay` — injected clock: the midnight rules are the one calendar-aware part and need "now" to be placed.
 - `MealScaleRibbon.offset` — continuous: the strip slides under the finger while the *value* clicks tick to tick.
+- `MealScaleRibbon.init` — the start position is seeded into `offset` when the state is created, not set in `onAppear`. A pose change on iPhone Duo swaps the sheet between its phone and column branches, the ribbon is born again with fresh state, and the `onAppear` write is lost on that path. Seeding the state holds for any new identity.
 - `MealScaleRibbon.lastTranslation` — the strip moves incrementally because the gain on each delta changes with finger speed; an absolute anchor + translation cannot carry that.
 - `MealScaleRibbon.tickBaseline` — layer constants — from the handoff, measured up from the block's bottom edge where the ticks stand.
 - `MealScaleRibbon.labelRowTop` — 43 in the handoff table, 40 as drawn: the mockups put the label row 3pt higher, which keeps labels clear of the tick line.
