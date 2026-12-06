@@ -843,7 +843,7 @@ grep -rn "restorePoint\|snapshot\|revert\|rollback" IFApp --include='*.swift'
 **Исключения (5 + 1), названы поимённо:**
 - `Features/timer/components/Buttons.swift` — `PrimaryButton`, `SecondaryButton`, `TertiaryTextButton`, `SheetPrimaryButton`, `QuietActionButton`; общий `private let labelInset`
 - `Features/timer/components/FooterCard.swift` — пять `*FooterCard`; общие `private struct Stat`, `private struct CardBackground`, `private extension View`
-- `Features/timer/components/RingCenter.swift` — `RingCenterActive`, `RingCenterGoalReached`, `RingCenterComplete`; общие `private struct LiveDot`, `private func hourMinute`, `secondsSuffix`
+- `Features/timer/components/RingCenter.swift` — `RingCenterActive`, `RingCenterGoalReached`, `RingCenterComplete`; общие `private struct LiveDot`, `private func hourMinute`, `secondsSuffix`, `private let fullWidth`
 - `Features/timer/components/EatingWindowCard.swift` — `EatingWindowCard`, `EatingOverCard`; общие `private struct WindowCard`, `private func hourMinuteSecond`
 - `Features/timer/components/NextPhaseChip.swift` — `NextPhaseChip`, `StaticPhaseChip`; общий `private struct PhaseChipShape`
 - `Core/Container.swift:24` — `let container = Container()`: единственный экземпляр своего типа, часть сущности `Container`, а не вторая сущность

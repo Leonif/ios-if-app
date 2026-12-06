@@ -107,7 +107,7 @@ Why the timer feature's code is the way it is. Read the section of a file before
 
 ## EatingWindowCard.swift
 
-- `EatingWindowCard.diameter` / `EatingOverCard.diameter` — the wide layout's disk is 248 with 44pt numerals (handoff); the defaults keep the phone's 232/42.
+- `EatingWindowCard.diameter` / `EatingOverCard.diameter` — the wide layout's disk is 248 with 44pt numerals (handoff); the defaults keep the phone's 232/42. On a fitted disk the timer passes both scaled down together.
 - `EatingWindowCard` — no ring, no phases: the window is a calm pause between fasts. `remaining` is seconds until the window closes; `closesAt` is the hour eating has to end by. The countdown answers "how long left", the caption "until when" — the question people plan a meal around.
 - `EatingOverCard` — the same card counting UP since the window closed (`sinceClose`, seconds): that time already belongs to the next fast once the user continues.
 - `WindowCard.overlineText` — the live dot is inline content of the label, not a sibling: it mirrors to the right of the text in Arabic with no left/right rule, stays on the first line box when the label wraps instead of centring on the block, and is sized by the label font so it grows with Dynamic Type. The spacer is `Text(verbatim:)`: a plain `Text(" ")` is a localisable literal and becomes a one-space catalog key with ten empty locales nobody can fill or retire.
@@ -192,6 +192,7 @@ Why the timer feature's code is the way it is. Read the section of a file before
 ## RingCenter.swift
 
 - `RingCenterActive.numerals` / `RingCenterGoalReached.numerals` — the numeral fonts follow the ring: the wide layout's smaller ring passes smaller numerals; the defaults are the phone's.
+- `RingCenterActive.fit` / `RingCenterGoalReached.fit` — the fitted ring's share of the full one, nil on the full ring; the caller decides which. The numerals get that share of the 200pt centre, the goal capsule 87% of it less its padding, held to one line and free to shrink to half: the text size grows the capsule while the ring stays put, and a capsule wider than the ring's inside crosses the stroke. On the full ring the capsule is left alone.
 - `RingCenterActive.elapsedNumerals` — big H:MM and dimmed :SS in one baseline-aligned run, so the readout scales as a unit (`minimumScaleFactor`) and never touches the ring on narrow devices or at two-digit hours.
 - `RingCenterActive.body` — overline tracking — `.overlineTracking(1.9)` is ~.16em at 12pt (LTR only).
 - `overtimeLabel(_:)` — M:SS under an hour, H:MM past one.

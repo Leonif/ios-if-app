@@ -11,7 +11,10 @@ struct TimerFlowView: View {
     private let store: Store<AppState>
     private static let phoneRing: CGFloat = 280
     private static let phoneRingFloor: CGFloat = 180
+    private static let phoneCompleteRingFloor: CGFloat = 164
     private static let phoneStartButton: CGFloat = 154
+    private static let phoneDisk: CGFloat = 232
+    private static let phoneDiskNumerals: CGFloat = 42
 
     private let wide: WideLayout?
     @Environment(\.colorScheme) private var colorScheme
@@ -39,6 +42,7 @@ struct TimerFlowView: View {
     @State private var middleRing: CGFloat = 0
     @State private var timelineHeight: CGFloat = 0
     @State private var middleEditorial = true
+    @State private var middleTimeline = true
     @State private var editorialHeight: CGFloat = 0
 
     init(store: Store<AppState>, wide: WideLayout?) {
@@ -184,11 +188,17 @@ struct TimerFlowView: View {
             let contentTop: CGFloat = isWide ? WideMetrics.ringTop - 6 + ringInset : headerTop + headerHeight + headerGap
             let widerThanPhone = proxy.size.width + insets.leading + insets.trailing > ContentLayout.maxWidth
             let viewport = proxy.size.height + insets.bottom
-            let ringFloor = isWide ? WideMetrics.ringLarge : Self.phoneRingFloor
-            let ring = isWide || widerThanPhone
-                ? fittedRing(base: baseRing, floor: ringFloor, viewport: viewport, contentTop: contentTop)
-                : baseRing
-            let fitsCompleteEditorial = state == .complete && (isWide || widerThanPhone)
+            let ringFloor = isWide ? WideMetrics.ringLarge
+                : state == .complete && !widerThanPhone ? Self.phoneCompleteRingFloor
+                : Self.phoneRingFloor
+            let showsDisk = state == .eating || state == .eatingOver
+            let showsTimeline = !showsStrip && !showsDisk
+            let heroBase = showsDisk ? (isWide ? WideMetrics.eatingDisk : Self.phoneDisk) : baseRing
+            let ring = isWide || widerThanPhone || state == .complete
+                ? fittedRing(base: heroBase, floor: ringFloor, viewport: viewport, contentTop: contentTop)
+                : heroBase
+            let diskValueSize = (isWide ? WideMetrics.eatingNumerals : Self.phoneDiskNumerals) * min(ring, heroBase) / heroBase
+            let fitsCompleteEditorial = state == .complete
             let showsEditorial = !fitsCompleteEditorial
                 || completeEditorialFits(strip: showsStrip, ringFloor: ringFloor,
                                          viewport: viewport, contentTop: contentTop)
@@ -202,8 +212,8 @@ struct TimerFlowView: View {
                             EatingWindowCard(remaining: props.eatingRemaining(at: now),
                                              closesAt: clockTime(props.eatingEndTimestamp),
                                              theme: theme,
-                                             diameter: isWide ? WideMetrics.eatingDisk : 232,
-                                             valueSize: isWide ? WideMetrics.eatingNumerals : 42)
+                                             diameter: ring,
+                                             valueSize: floor(diskValueSize))
                                 .padding(.vertical, 6)
 
                             EditorialSentence(text: strings.Editorial.windowOpen, theme: theme)
@@ -211,8 +221,8 @@ struct TimerFlowView: View {
                     } else if state == .eatingOver {
                         VStack(spacing: 20) {
                             EatingOverCard(sinceClose: props.eatingOverElapsed(at: now), theme: theme,
-                                           diameter: isWide ? WideMetrics.eatingDisk : 232,
-                                           valueSize: isWide ? WideMetrics.eatingNumerals : 42)
+                                           diameter: ring,
+                                           valueSize: floor(diskValueSize))
                                 .padding(.vertical, 6)
 
                             EditorialSentence(text: strings.Editorial.windowClosed, theme: theme)
@@ -293,8 +303,8 @@ struct TimerFlowView: View {
                                           theme: theme)
                             .hidden()
                             .accessibilityHidden(true)
-                            .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { height in
-                                editorialHeight = height + 20
+                            .onGeometryChange(for: CGSize.self, of: { $0.size }, action: { size in
+                                editorialHeight = size.height + 20
                             })
                     }
                 }
@@ -302,6 +312,7 @@ struct TimerFlowView: View {
                     middleHeight = height
                     middleRing = ring
                     middleEditorial = showsEditorial
+                    middleTimeline = showsTimeline
                 })
                 .padding(.horizontal, contentSide)
                 .contentWidth()
@@ -359,10 +370,10 @@ struct TimerFlowView: View {
                            onStart: { store.dispatch(TimerAction.startFastTapped) })
         case .active:
             RingCenterActive(elapsed: elapsed, phase: progress.phase, theme: theme,
-                             numerals: numerals.hm, seconds: numerals.ss)
+                             numerals: numerals.hm, seconds: numerals.ss, fit: ringCenterFit(ring: ring))
         case .goalReached:
             RingCenterGoalReached(elapsed: elapsed, goalSeconds: props.goalHours * 3600, theme: theme,
-                                  numerals: numerals.hm, seconds: numerals.ss)
+                                  numerals: numerals.hm, seconds: numerals.ss, fit: ringCenterFit(ring: ring))
         case .complete:
             RingCenterComplete(elapsed: elapsed, goalReached: progress.isComplete, theme: theme,
                                scale: wide == nil ? min(ring, Self.phoneRing) / Self.phoneRing : 1)
@@ -383,9 +394,14 @@ struct TimerFlowView: View {
                 .bricolage(large ? WideMetrics.secondsLarge : WideMetrics.seconds))
     }
 
+    private func ringCenterFit(ring: CGFloat) -> CGFloat? {
+        guard wide == nil, ring < Self.phoneRing else { return nil }
+        return ring / Self.phoneRing
+    }
+
     private func fittedRing(base: CGFloat, floor least: CGFloat, viewport: CGFloat, contentTop: CGFloat) -> CGFloat {
         guard middleHeight > 0 else { return base }
-        let rest = middleHeight - middleRing - timelineHeight
+        let rest = middleHeight - middleRing - (middleTimeline ? timelineHeight : 0)
         let room = floor(viewport - contentTop - 12 - footerHeight - rest)
         return min(base, max(least, room))
     }

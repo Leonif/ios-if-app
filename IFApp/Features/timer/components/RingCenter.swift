@@ -33,6 +33,7 @@ struct RingCenterActive: View {
     let theme: ThemeTokens
     var numerals: Font = Typography.timerNumerals
     var seconds: Font = Typography.timerSeconds
+    var fit: CGFloat?
 
     private var elapsedNumerals: AttributedString {
         var hm = AttributedString(elapsed.clockNumerals)
@@ -58,7 +59,7 @@ struct RingCenterActive: View {
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-                .frame(maxWidth: 200)
+                .frame(maxWidth: fit.map { floor(fullWidth * $0) } ?? fullWidth)
 
             HStack(spacing: 7) {
                 Circle()
@@ -85,6 +86,7 @@ struct RingCenterGoalReached: View {
     let theme: ThemeTokens
     var numerals: Font = Typography.timerNumerals
     var seconds: Font = Typography.timerSeconds
+    var fit: CGFloat?
 
     private var elapsedNumerals: AttributedString {
         var hm = AttributedString(elapsed.clockNumerals)
@@ -107,12 +109,13 @@ struct RingCenterGoalReached: View {
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-                .frame(maxWidth: 200)
+                .frame(maxWidth: fit.map { floor(fullWidth * $0) } ?? fullWidth)
 
             Text(strings.Timer.goalOvertime(goalSeconds.clockNumerals, overtimeLabel(max(0, elapsed - goalSeconds))))
                 .font(.hanken(12.5, .bold))
                 .monospacedDigit()
                 .foregroundColor(theme.deep)
+                .fitting(fit.map { floor(fullWidth * $0 * 0.87) - 24 })
                 .padding(.vertical, 5)
                 .padding(.horizontal, 12)
                 .background(
@@ -151,6 +154,19 @@ struct RingCenterComplete: View {
                 .font(scale < 1 ? .bricolage(floor(Typography.completeNumeralsSize * scale)) : Typography.completeNumerals)
                 .monospacedDigit()
                 .foregroundColor(theme.ink)
+        }
+    }
+}
+
+private let fullWidth: CGFloat = 200
+
+private extension View {
+    @ViewBuilder
+    func fitting(_ width: CGFloat?) -> some View {
+        if let width {
+            lineLimit(1).minimumScaleFactor(0.5).frame(maxWidth: width)
+        } else {
+            self
         }
     }
 }
