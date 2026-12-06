@@ -25,6 +25,7 @@ struct PaywallView: View {
             ViewThatFits(in: .vertical) {
                 column(.roomy, scrolls: false)
                 column(.tight, scrolls: false)
+                column(.dense, scrolls: false)
                 column(.tight, scrolls: true)
             }
             .padding(.horizontal, 24)
@@ -79,15 +80,18 @@ struct PaywallView: View {
     private struct Metrics {
         let closeGap: CGFloat
         let listGap: CGFloat
+        let itemGap: CGFloat?
         let priceGap: CGFloat
         let titleFloor: CGFloat
         let bodyFloor: CGFloat
 
-        static let roomy = Metrics(closeGap: 10, listGap: 26, priceGap: 26,
+        static let roomy = Metrics(closeGap: 10, listGap: 26, itemGap: nil, priceGap: 26,
                                    titleFloor: 40, bodyFloor: 56)
-        static let tight = Metrics(closeGap: 6, listGap: 20, priceGap: 12,
+        static let tight = Metrics(closeGap: 6, listGap: 20, itemGap: nil, priceGap: 12,
                                    titleFloor: 0, bodyFloor: 0)
-        static let wideMetrics = Metrics(closeGap: 0, listGap: 16, priceGap: 22,
+        static let dense = Metrics(closeGap: 0, listGap: 12, itemGap: 12, priceGap: 12,
+                                   titleFloor: 0, bodyFloor: 0)
+        static let wideMetrics = Metrics(closeGap: 0, listGap: 16, itemGap: nil, priceGap: 22,
                                          titleFloor: 0, bodyFloor: 0)
     }
 
@@ -181,7 +185,7 @@ struct PaywallView: View {
     // MARK: - Benefits
 
     private func benefitList(_ metrics: Metrics) -> some View {
-        VStack(alignment: .leading, spacing: scale.itemGap) {
+        VStack(alignment: .leading, spacing: metrics.itemGap ?? scale.itemGap) {
             ForEach(benefits) { benefit in
                 HStack(alignment: .top, spacing: 14) {
                     marker(benefit.dot)
